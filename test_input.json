@@ -1,0 +1,10 @@
+{
+  "input": {
+    "prompt": "A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic",
+    "width": 1024,
+    "height": 1024,
+    "num_inference_steps": 28,
+    "guidance_scale": 3.5,
+    "seed": 42
+  }
+}

@@ -1,0 +1,12 @@
+# Runtime dependencies for the worker image.
+# torch is NOT listed: it comes from the runpod/pytorch base image (2.9.1, CUDA 12.8).
+runpod==2.4.1
+diffusers==0.43.0
+transformers==5.25.1
+accelerate==1.16.0
+sentencepiece==0.2.3
+protobuf==7.36.2
+safetensors==0.8.0
+huggingface-hub==2.5.0
+hf-xet==1.8.0
+pillow==13.0.0

@@ -1,0 +1,163 @@
+# FLUX.1-dev on Runpod Serverless
+
+A queue-based Runpod Serverless worker that turns a text prompt into an image using
+[black-forest-labs/FLUX.1-dev](https://huggingface.co/black-forest-labs/FLUX.1-dev) through 🤗 diffusers.
+
+- **`src/handler.py`**: the Serverless handler. It validates the request, runs `FluxPipeline`, and returns base64 images.
+- **`Dockerfile`**: a slim worker image (handler and dependencies, about 10 GB). Runpod's model cache provides the weights.
+- **`Dockerfile.baked`**: an optional variant with the 34 GB of weights inside the image.
+- **Local dev loop**: runs on a Mac with no GPU, using a 1.3 MB test checkpoint.
+
+```
+client ──POST /run──▶ Runpod queue ──▶ worker (this image)
+                                         │  src/handler.py
+                                         │  FluxPipeline  ◀── /runpod-volume/huggingface-cache  (endpoint "Model" setting)
+client ◀─GET /status── {"images":[{"image":"<base64 PNG>","seed":42}], ...}
+```
+
+## API
+
+**Request** (`input` fields; only `prompt` is required):
+
+| Field | Type | Default | Range / notes |
+|---|---|---|---|
+| `prompt` | string | required | up to 4000 characters |
+| `width`, `height` | int | 1024 | 256–2048, multiple of 16 |
+| `num_inference_steps` | int | 28 | 1–100 |
+| `guidance_scale` | float | 3.5 | 0–20 |
+| `seed` | int \| null | random | 0–2³²−1; the seed used is always returned |
+| `num_images` | int | 1 | 1–4 (seeds `seed`, `seed+1`, …) |
+| `max_sequence_length` | int | 512 | 1–512 (T5 prompt tokens) |
+| `output_format` | string | `png` | `png`, `jpeg`, `webp` |
+| `quality` | int | 90 | 1–100 (jpeg/webp) |
+
+Unknown fields and out-of-range values fail the job with a message listing every problem.
+
+**Response** (`output`):
+
+```json
+{
+  "images": [{"image": "<base64>", "seed": 42}],
+  "mime_type": "image/png",
+  "parameters": {"prompt": "...", "width": 1024, "height": 1024, "num_inference_steps": 28, "...": "..."},
+  "model": {"id": "black-forest-labs/FLUX.1-dev", "source": "runpod-cache", "device": "cuda", "dtype": "bfloat16"},
+  "timings": {"inference_s": 12.4}
+}
+```
+
+## Deploy on Runpod
+
+**Before you start**
+
+- A Runpod account with credit.
+- A Hugging Face account that has **accepted the FLUX.1-dev license** on the [model page](https://huggingface.co/black-forest-labs/FLUX.1-dev), and a **read** [access token](https://huggingface.co/settings/tokens). The model is gated.
+
+**Steps** (Runpod console, using the GitHub integration):
+
+1. **Settings → Secrets:** add a secret named `hf_token` holding your Hugging Face token.
+2. **Serverless → New Endpoint → Import Git Repository:** connect GitHub, then pick this repo, branch `main` and Dockerfile `Dockerfile`.
+3. **Configure the endpoint:**
+
+   | Setting | Value |
+   |---|---|
+   | Endpoint type | Queue |
+   | GPU | 48 GB class (L40S, RTX 6000 Ada, A6000); 80 GB (A100, H100) as a fallback. *Provisional: FLUX.1-dev in bf16 needs about 34 GB of VRAM.* |
+   | Model (cached model) | `black-forest-labs/FLUX.1-dev` |
+   | Environment variables | `HF_TOKEN` = `{{ RUNPOD_SECRET_hf_token }}` |
+   | Container disk | 20 GB (*provisional*) |
+   | Workers | Max 1–2, Active 0. Turn on FlashBoot. |
+   | Execution timeout | 600 s |
+
+4. **Deploy.** The first build and first worker start take a while. Runpod caches the model before the worker starts, and you aren't billed for that download time. Wait until **Workers** shows one ready, or just send a job, which waits in the queue.
+5. **Redeploy after code changes** by publishing a new **GitHub release**. Pushing a commit alone doesn't rebuild.
+
+> To run on a 24 GB GPU (RTX 4090, L4), set `ENABLE_CPU_OFFLOAD=1`. It works but is several times slower.
+
+## Call the endpoint
+
+Use the async route. A cold start (pulling the image and loading 34 GB into the GPU) can take longer than
+the ~100 s limit on `/runsync`.
+
+```bash
+export RUNPOD_API_KEY=...   ENDPOINT_ID=...
+
+# Submit
+curl -s -X POST "https://api.runpod.ai/v2/$ENDPOINT_ID/run" \
+  -H "Authorization: Bearer $RUNPOD_API_KEY" -H "Content-Type: application/json" \
+  -d '{"input": {"prompt": "A cozy cabin in a snowy pine forest at dusk", "seed": 42}}'
+# -> {"id": "<job-id>", "status": "IN_QUEUE"}
+
+# Poll, then decode the image
+curl -s "https://api.runpod.ai/v2/$ENDPOINT_ID/status/<job-id>" -H "Authorization: Bearer $RUNPOD_API_KEY" \
+  | jq -r '.output.images[0].image' | base64 --decode > cabin.png
+```
+
+Or use the bundled client, which submits, polls, and saves images and metadata to `outputs/runpod/`:
+
+```bash
+make invoke ENDPOINT_ID=$ENDPOINT_ID PROMPT="A cozy cabin in a snowy pine forest at dusk"
+# or: .venv/bin/python scripts/client.py --endpoint-id $ENDPOINT_ID "your prompt" --seed 42 --steps 28
+```
+
+## Run locally
+
+You need [uv](https://docs.astral.sh/uv/) and `make`. No GPU, Docker or Hugging Face token required.
+
+```bash
+make setup    # Python 3.12 venv with the same pinned dependencies as the image
+make test     # unit tests, plus the real handler against the tiny model
+make serve    # Runpod's local API server on :8000 (/run, /runsync, /status, docs at /docs)
+make smoke    # in a second terminal: send a job to it, image lands in outputs/local/
+```
+
+Locally the worker loads [`hf-internal-testing/tiny-flux-pipe`](https://huggingface.co/hf-internal-testing/tiny-flux-pipe),
+which runs the same `FluxPipeline` code with tiny random weights. Locally you test the handler, the request and
+response format, seeding and encoding. Its images are noise, not real FLUX output.
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `MODEL_ID` | `black-forest-labs/FLUX.1-dev` | Hugging Face repo to load. Must match the endpoint's Model setting. |
+| `MODEL_REVISION` | `main` | Branch, tag or commit to load |
+| `MODEL_PATH` | *(unset)* | Load from this local directory instead (set by `Dockerfile.baked`) |
+| `HF_TOKEN` | *(unset)* | Needed for gated repos, both for the cache and for the download fallback |
+| `ALLOW_DOWNLOAD` | `1` | `0` = fail fast if the weights aren't cached or baked in |
+| `ENABLE_CPU_OFFLOAD` | `0` | `1` = fit on 24 GB GPUs (slower) |
+| `DEVICE`, `TORCH_DTYPE` | auto | Override `cuda`/`mps`/`cpu` and `bfloat16`/`float32` |
+| `RUNPOD_HF_CACHE_ROOT` | `/runpod-volume/huggingface-cache/hub` | Where Runpod's model cache appears |
+| `MIN_IMAGE_SIDE` | 256 | Lower bound on width/height (the local tiny model uses 32) |
+
+The worker looks for weights in this order: `MODEL_PATH` → Runpod model cache (it matches `refs/<revision>` and
+never guesses between snapshots) → download from Hugging Face into `HF_HOME`.
+
+## Design notes
+
+- **Runpod's model cache instead of a baked image.** FLUX.1-dev needs about 34 GB of weights. Baked in, the
+  image is around 45 GB, which is slow to build and push, and every cold host has to pull it. With the endpoint's
+  **Model** setting, Runpod puts the weights on the host before the worker starts, without billing the download,
+  and the image stays small enough to build with Runpod's GitHub integration. `Dockerfile.baked` is the
+  self-contained alternative. It uses a BuildKit secret so the Hugging Face token never lands in a layer.
+- **The cache downloads the whole repo.** The FLUX.1-dev repo is about 58 GB because it also ships single-file
+  checkpoints that diffusers doesn't use. Runpod's cache downloads the whole repo; `Dockerfile.baked` downloads only
+  the diffusers parts.
+- **Queue endpoint, not load-balanced.** Image generation takes seconds to minutes per request, which suits
+  `/run` + `/status` with autoscaling on queue depth.
+- **Same seed, same image.** Seeds go through CPU generators, so a seed reproduces the same image on
+  the same GPU type and versions. The response always reports the seed used.
+- **Failures.** Bad input fails the job with a clear message, and the worker keeps serving. A GPU out-of-memory
+  error fails the job and recycles the worker (`refresh_worker`).
+
+## Project layout
+
+```
+src/handler.py           Runpod entrypoint: validate → generate → encode
+src/model.py             find weights (path / Runpod cache / Hub), load FluxPipeline once
+src/schema.py            input validation (no torch import, fast to test)
+scripts/client.py        submit + poll + save images (local server or Runpod endpoint)
+scripts/download_model.py  used by Dockerfile.baked
+tests/                   schema, weight-location and tiny-model handler tests
+Dockerfile               slim worker image (default)
+Dockerfile.baked         optional: weights baked in
+test_input.json          sample request (the Runpod SDK uses it for local runs)
+```

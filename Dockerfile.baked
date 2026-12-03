@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1
+# check=skip=InvalidDefaultArgInFrom
+# (WORKER_IMAGE has no default on purpose: you must name the slim image to extend.)
+#
+# OPTIONAL: bake the FLUX weights into the image (about 34 GB extra) for a fully
+# self-contained worker that doesn't depend on Runpod's model cache.
+#
+# It layers the weights on top of the slim worker image. Build that image first
+# and push it to a registry you control. The Hugging Face token is passed as a
+# BuildKit secret, so it never ends up in an image layer:
+#
+#   docker buildx build --platform linux/amd64 -t <you>/flux-worker:slim --push .
+#   HF_TOKEN=... docker buildx build --platform linux/amd64 -f Dockerfile.baked \
+#     --build-arg WORKER_IMAGE=<you>/flux-worker:slim \
+#     --secret id=hf_token,env=HF_TOKEN \
+#     -t <you>/flux-worker:baked --push .
+#
+# Needs about 80 GB of free builder disk. Not used by the default deployment.
+
+ARG WORKER_IMAGE
+FROM ${WORKER_IMAGE}
+
+ARG MODEL_ID=black-forest-labs/FLUX.1-dev
+ARG MODEL_REVISION=main
+
+RUN --mount=type=secret,id=hf_token \
+    python3 scripts/download_model.py \
+      --model-id "${MODEL_ID}" --revision "${MODEL_REVISION}" \
+      --target /models/flux --token-file /run/secrets/hf_token
+
+# The worker loads from MODEL_PATH first and never needs to reach Hugging Face.
+ENV MODEL_PATH=/models/flux \
+    ALLOW_DOWNLOAD=0

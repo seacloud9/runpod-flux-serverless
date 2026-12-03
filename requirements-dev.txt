@@ -1,0 +1,5 @@
+# Local development (Apple Silicon / CPU). Same runtime pins as the image, plus
+# the torch version that matches the base image, plus test tools.
+-r requirements.txt
+torch==2.9.1
+pytest==9.2.0

@@ -1,0 +1,17 @@
+# Only requirements.txt, src/ and scripts/ are needed in the build context.
+.git
+.github
+.venv
+.cache
+.pytest_cache
+**/__pycache__
+**/*.pyc
+outputs
+tests
+docs
+.env
+.env.*
+*.md
+.DS_Store
+.vscode
+.idea
