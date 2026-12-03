@@ -13,18 +13,18 @@ benchmark jobs through the SDK local server. GitHub CI passed for T1–T4
 ([run 47169533683](https://github.com/seacloud9/runpod-flux-serverless/actions/runs/47169533683), commit
 `7006aea`); check the latest workflow before deploying. **Not yet done:** image build, real FLUX.1-dev on a GPU, or any Runpod job.
 
-**Current blocker:** the user confirms credits and browser logins, but believes the Runpod `hf_token` secret
-has not been configured. This agent shell has no `RUNPOD_API_KEY`, `HF_TOKEN` or `ENDPOINT_ID`, and no Runpod
-MCP tools are exposed. Browser sign-in does not establish API authentication for this shell. H2, H3 and H5
-remain unverified; H4 needs setup. No Runpod resources have been created or modified by this session.
+**Current prerequisites:** the user confirms the Hugging Face token was created and saved in Runpod as
+`hf_token` (H4 complete by user report). Model download access has not yet been tested. This agent shell
+still has no `RUNPOD_API_KEY`, `HF_TOKEN` or `ENDPOINT_ID`. The hosted Runpod MCP connection has been added
+to Codex at `https://mcp.runpod.io/`; browser OAuth sign-in succeeded (`codex mcp list`: enabled, `o_auth`). The current conversation has not
+exposed the newly added tools yet. H3/API access, H5/GitHub integration
+and the endpoint remain unverified. No Runpod resources or live jobs have been created by this session.
 
-**Next user steps:** accept the gated model license if needed, create a Hugging Face read token with access
-to FLUX.1-dev, then add it to Runpod's Secrets as `hf_token`. Keep tokens out of chat and files. Connect the
-GitHub repo in Runpod, then follow D1 in the console. The initial working ceiling is $10 out of $100 available credit;
-section 0 still requires approval for resource changes. Report only the endpoint ID back to the agent.
-For API access, connect the Runpod MCP in the agent or provide the documented environment variables to
-the agent process (not merely another terminal). No release has been created; the first endpoint import
-triggers its initial build. T5 remains optional and is not implemented.
+**Next steps:** reload/reconnect the Codex MCP connection so the agent can list endpoints, then
+follow D1 in the console to connect the private GitHub repo and create the endpoint. The initial working
+ceiling is $10 out of $100 available credit; section 0 still requires approval for resource changes. Report
+only the endpoint ID back to the agent. Never paste tokens or authorization callback URLs into chat.
+No release has been created; the first endpoint import triggers its initial build. T5 remains optional.
 
 ---
 
@@ -221,3 +221,5 @@ execution timeout 600 s.
 | 2026-12-03 | T4: troubleshooting + handoff review | ✅ | Seven symptom/cause/fix rows; aligned Max workers 1 and first-deploy `ALLOW_DOWNLOAD=0`; non-square test stays within authorization |
 | 2026-12-03 | Deployment prerequisites | Waiting | Credits confirmed by user; `hf_token` secret not yet configured; API access and endpoint unverified; 0 live jobs submitted |
 | 2026-12-03 | Budget guidance | Recorded | User reports $100 available and requests conservative use; agent working ceiling $10 for initial deployment/tests |
+| 2026-12-03 | Hugging Face secret | Confirmed by user | Read token created and Runpod `hf_token` saved; actual model access remains untested |
+| 2026-12-03 | Runpod MCP OAuth | ✅ authenticated | Added hosted `runpod` connection; CLI reports successful login and enabled OAuth; tools not yet exposed to current conversation |
