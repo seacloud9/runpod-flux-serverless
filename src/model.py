@@ -17,6 +17,7 @@ import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from itertools import islice
 from typing import Any
 
 log = logging.getLogger(__name__)
@@ -92,6 +93,15 @@ def resolve_model_source() -> ModelSource:
     if snapshot is not None:
         return ModelSource(str(snapshot), "runpod-cache", model_id, revision)
 
+    root = Path(cache_root)
+    try:
+        folders = sorted(islice((p.name for p in root.glob("models--*") if p.is_dir()), 20))
+    except OSError:
+        folders = ["<unreadable>"]
+    log.warning(
+        "Runpod cache miss: root_exists=%s, model_folders=%s (at most 20), HF_TOKEN=%s",
+        root.exists(), folders, "set" if _env("HF_TOKEN") else "unset",
+    )
     return ModelSource(model_id, "hub", model_id, revision)
 
 

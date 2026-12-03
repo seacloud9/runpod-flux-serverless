@@ -88,3 +88,22 @@ def test_bad_model_path_fails_loudly(tmp_path, monkeypatch):
     monkeypatch.setenv("MODEL_PATH", str(tmp_path))
     with pytest.raises(RuntimeError, match="model_index.json"):
         resolve_model_source()
+
+
+@pytest.mark.parametrize("token", ["", "test-token-value-do-not-log"])
+def test_cache_miss_diagnostics(tmp_path, monkeypatch, caplog, token):
+    monkeypatch.setenv("RUNPOD_HF_CACHE_ROOT", str(tmp_path))
+    monkeypatch.setenv("HF_TOKEN", token)
+    for i in range(25):
+        (tmp_path / f"models--other--model{i:02}").mkdir()
+    (tmp_path / "unrelated-folder").mkdir()
+    (tmp_path / "models--not-a-directory").touch()
+    assert resolve_model_source().kind == "hub"
+    record = next(r for r in caplog.records if "Runpod cache miss" in r.message)
+    assert record.levelname == "WARNING"
+    assert "root_exists=True" in record.message
+    assert record.message.count("models--other--model") == 20
+    assert "unrelated-folder" not in record.message
+    assert "models--not-a-directory" not in record.message
+    assert f"HF_TOKEN={'set' if token else 'unset'}" in record.message
+    assert "test-token-value-do-not-log" not in caplog.text
