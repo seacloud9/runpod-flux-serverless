@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-03",
+  "endpoint_id": "pxrm4gh7hb49kc",
+  "image_commit": "c4d33ce1e2604aa6478e7d8fd2dc6db48cd7dd8b",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 2g.48gb",
+  "data_center": "US-WA-1",
+  "model_source": "runpod-cache",
+  "device": "cuda",
+  "dtype": "bfloat16",
+  "jobs_submitted": 8,
+  "completed": 7,
+  "expected_validation_failures": 1,
+  "images_generated": 10,
+  "checks": {
+    "prompt_match": "PASS: cabin, seated fox, fox on ridge visually inspected",
+    "three_repeat_jobs": "PASS",
+    "same_seed_same_bytes": "PASS: cold and all 3 warm PNG SHA-256 cce6c843c099dd51a996e855cea4ae6a677bcddb7b92531a56ead7beba671ab2; same worker",
+    "validation_and_recovery": "PASS: width=100 failed, next valid job completed on same worker",
+    "batch": "PASS: 4 PNGs, each 1024x1024, seeds 100-103",
+    "non_square_webp": "PASS: WEBP decoded as 1024x768, seed 21"
+  },
+  "runs": [
+    {
+      "label": "cold",
+      "job_id": "c7401839-d3e3-4c62-b46b-437f5724ad1d-u1",
+      "status": "COMPLETED",
+      "delay_s": 1827.012,
+      "execution_s": 18.08,
+      "inference_s": 17.483,
+      "worker_id": "8lpzv0hg3l1lab"
+    },
+    {
+      "label": "warm1",
+      "job_id": "51968ba7-715c-43d3-980c-05642ad58f66-u1",
+      "status": "COMPLETED",
+      "delay_s": 0.743,
+      "execution_s": 17.849,
+      "inference_s": 17.023,
+      "worker_id": "8lpzv0hg3l1lab"
+    },
+    {
+      "label": "warm2",
+      "job_id": "c78035a4-e769-4951-ae3d-90688a0ee86c-u2",
+      "status": "COMPLETED",
+      "delay_s": 0.022,
+      "execution_s": 17.878,
+      "inference_s": 16.926,
+      "worker_id": "8lpzv0hg3l1lab"
+    },
+    {
+      "label": "warm3",
+      "job_id": "41076cfc-d9a5-45ab-8625-361984df82e1-u2",
+      "status": "COMPLETED",
+      "delay_s": 0.019,
+      "execution_s": 17.615,
+      "inference_s": 16.939,
+      "worker_id": "8lpzv0hg3l1lab"
+    },
+    {
+      "label": "invalid",
+      "job_id": "eb38a052-b109-4fce-be08-81839f906400-u1",
+      "status": "FAILED",
+      "delay_s": 0.751,
+      "execution_s": 0.129,
+      "inference_s": null,
+      "worker_id": "8lpzv0hg3l1lab"
+    },
+    {
+      "label": "recovery",
+      "job_id": "26134425-069f-4a0a-965a-414d627dbe30-u2",
+      "status": "COMPLETED",
+      "delay_s": 0.044,
+      "execution_s": 17.39,
+      "inference_s": 16.929,
+      "worker_id": "8lpzv0hg3l1lab"
+    },
+    {
+      "label": "batch",
+      "job_id": "c3e1ae30-4437-4f8f-bdaa-2b7d8d638804-u2",
+      "status": "COMPLETED",
+      "delay_s": 2.344,
+      "execution_s": 70.205,
+      "inference_s": 67.683,
+      "worker_id": "8lpzv0hg3l1lab"
+    },
+    {
+      "label": "webp",
+      "job_id": "b92c0f68-e7b7-4eba-95f6-cdd667e6c9aa-u2",
+      "status": "COMPLETED",
+      "delay_s": 2.256,
+      "execution_s": 12.899,
+      "inference_s": 12.707,
+      "worker_id": "8lpzv0hg3l1lab"
+    }
+  ],
+  "timing_notes": "First job delay includes earlier missing-token/cache configuration failures; not a clean cold-start benchmark. Clean cold start and peak VRAM not measured.",
+  "cost_estimate": {
+    "catalog_serverless_usd_per_hour": 1.89,
+    "warm_execution_mean_s": 17.780666666666665,
+    "formula": "1.89 / 3600 * mean warm execution seconds",
+    "warm_execution_usd_per_image": 0.009334849999999999,
+    "limitation": "Execution-only estimate, excludes startup and idle time; billing read has no posted records yet."
+  }
+}

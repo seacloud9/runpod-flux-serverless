@@ -6,7 +6,7 @@ A queue-based Runpod Serverless worker that turns a text prompt into an image us
 [black-forest-labs/FLUX.1-dev](https://huggingface.co/black-forest-labs/FLUX.1-dev) through 🤗 diffusers.
 
 - **`src/handler.py`**: the Serverless handler. It validates the request, runs `FluxPipeline`, and returns base64 images.
-- **`Dockerfile`**: a slim worker image (handler and dependencies, about 10 GB). Runpod's model cache provides the weights.
+- **`Dockerfile`**: a worker image containing the handler and dependencies. Runpod's model cache provides the weights; the built image size was not measured.
 - **`Dockerfile.baked`**: an optional variant with the 34 GB of weights inside the image.
 - **Local dev loop**: runs on a Mac with no GPU, using a 1.3 MB test checkpoint.
 
@@ -63,16 +63,20 @@ Unknown fields and out-of-range values fail the job with a message listing every
    | Setting | Value |
    |---|---|
    | Endpoint type | Queue |
-   | GPU | 48 GB class (L40S, RTX 6000 Ada, A6000); 80 GB (A100, H100) as a fallback. *Provisional: FLUX.1-dev in bf16 needs about 34 GB of VRAM.* |
+   | GPU | Verified on PRO 6000 Blackwell MIG 48 GB, bf16, no CPU offload, including four images at 1024×1024. Peak VRAM was not measured. |
    | Model (cached model) | `black-forest-labs/FLUX.1-dev` |
-   | Environment variables | `HF_TOKEN` = `{{ RUNPOD_SECRET_hf_token }}`; `ALLOW_DOWNLOAD=0` for the first deploy |
+   | Environment variables | `HF_TOKEN` = `{{ RUNPOD_SECRET_hf_token }}`; `ALLOW_DOWNLOAD=0` to require the managed cache |
    | Allowed CUDA versions | 12.8 and newer (the base image is built on CUDA 12.8.1) |
-   | Container disk | 20 GB (*provisional*) |
+   | Container disk | 20 GB, verified with managed model cache; insufficient for downloading FLUX weights locally |
    | Workers | Max 1, Active 0. Turn on FlashBoot. |
    | Execution timeout | 600 s |
 
 4. **Deploy.** The first build and first worker start take a while. Runpod caches the model before the worker starts, and you aren't billed for that download time. Wait until **Workers** shows one ready, or just send a job, which waits in the queue.
-5. **Redeploy after code changes** by publishing a new **GitHub release**. Pushing a commit alone doesn't rebuild.
+5. **Redeploy after code changes** by publishing a new **GitHub release**, then verify the commit in the endpoint's Builds tab. This project's integration also queued a build after a push to `main` on 2026-12-03; avoid pushing during live measurements.
+
+For an existing endpoint, use **Manage → Edit Endpoint → Model** to attach the cached model.
+After saving in the console, verify that both environment variables above are still present: a console
+save during this deployment dropped `ALLOW_DOWNLOAD=0`, which was restored before the successful tests.
 
 > CPU offload (`ENABLE_CPU_OFFLOAD=1`) is an option for 24 GB GPUs (RTX 4090, L4),
 > but its memory use and speed have not been measured in this project. Start with a 48 GB GPU.
@@ -115,6 +119,57 @@ The table reports queue delay, execution, inference and client wall time in seco
 `bench-<timestamp>.json` records each job ID and metadata path; API `delayTime` and `executionTime` remain
 in milliseconds in JSON. Missing simulator timings appear as `n/a`.
 
+## Results
+
+Verified on **2026-12-03** using endpoint `pxrm4gh7hb49kc`, image commit `c4d33ce`, and a
+**NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 2g.48gb** in **US-WA-1**.
+Every successful response reports `source=runpod-cache`, `device=cuda`, `dtype=bfloat16`, and
+`cpu_offload=false`. The resolved model revision is `45d95c497444bbaebe766e1528792fc9158c0c3a`.
+The handler loaded the cached model in 9.3 seconds according to its startup log; peak VRAM was not measured.
+
+![Cabin in snowy pines](docs/images/cabin.webp)
+
+Prompt: “A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic”.
+Seed **42**, **1024×1024**, **28 steps**. Original response: PNG; preview compressed to WebP.
+
+![Fox sitting in snow](docs/images/fox.webp)
+
+Prompt: “A red fox sitting in fresh snow beneath a pine tree, soft winter morning light, wildlife photography”.
+Seed **7**, **1024×1024**, **28 steps**. Original response: PNG; preview compressed to WebP.
+
+![Fox on a snowy ridge at sunrise](docs/images/fox-landscape.webp)
+
+Prompt: “A red fox standing on a snowy ridge overlooking a pine forest at sunrise, cinematic wildlife photograph”.
+Seed **21**, **1024×768**, **28 steps**, WebP response. All three previews were visually inspected
+and are under 300 KB. Full-resolution originals remain in gitignored `outputs/runpod/`.
+
+| Request | Queue delay (s) | Execution (s) | Inference (s) |
+|---|---:|---:|---:|
+| First successful job | 1827.012 | 18.080 | 17.483 |
+| Repeat 1 | 0.743 | 17.849 | 17.023 |
+| Repeat 2 | 0.022 | 17.878 | 16.926 |
+| Repeat 3 | 0.019 | 17.615 | 16.939 |
+| Four-image batch, 1024×1024 each | 2.344 | 70.205 | 67.683 |
+| Non-square WebP, 1024×768 | 2.256 | 12.899 | 12.707 |
+
+The first job remained queued through the earlier token/cache configuration failures; its delay is
+**not a clean cold-start measurement**. The three repeat calls used the same worker. Their mean
+execution time is **17.781 seconds**. A clean cold-start benchmark remains unmeasured.
+
+Live correctness checks passed: identical PNG bytes for seed 42 across four calls on the same worker;
+invalid width 100 returned `FAILED` with the validation message; the next valid job completed on that
+worker; a four-image request returned four decoded 1024×1024 PNGs with seeds 100–103; and the non-square
+response decoded as a 1024×768 WebP. In total: **8 jobs, 7 completed, 1 expected validation failure,
+10 images**. Job IDs, response metadata, and checks are recorded in
+[the verification summary](docs/results/2026-12-03-live-verification.json) and adjacent JSON files.
+
+The live Runpod GPU catalog returned **$1.89/hour** for this GPU class. Execution-only estimate per
+warm 1024×1024 image: **$1.89 ÷ 3600 × 17.780667 = $0.009335**. Startup and idle charges are excluded;
+this is not an invoice total. The endpoint billing read had no posted records at verification time.
+See [pricing evidence](docs/results/2026-12-03-pricing.json). Active/min workers remains **0**, max **1**;
+no test jobs remain queued or in progress. The health read reports zero unhealthy workers, while the
+worker-list read retains two older unhealthy entries whose system logs show container stops/removals.
+
 ## Run locally
 
 You need [uv](https://docs.astral.sh/uv/) and `make`. No GPU, Docker or Hugging Face token required.
@@ -149,8 +204,8 @@ never guesses between snapshots) → download from Hugging Face into `HF_HOME`.
 
 ## Design notes
 
-- **Runpod's model cache instead of a baked image.** FLUX.1-dev needs about 34 GB of weights. Baked in, the
-  image is around 45 GB, which is slow to build and push, and every cold host has to pull it. With the endpoint's
+- **Runpod's model cache instead of a baked image.** FLUX.1-dev needs about 34 GB of weights. Baking them
+  adds that weight payload to the image, increasing build and pull time. With the endpoint's
   **Model** setting, Runpod puts the weights on the host before the worker starts, without billing the download,
   and the image stays small enough to build with Runpod's GitHub integration. `Dockerfile.baked` is the
   self-contained alternative. It uses a BuildKit secret so the Hugging Face token never lands in a layer.

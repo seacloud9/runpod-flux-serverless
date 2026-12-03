@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-03",
+  "endpoint_id": "pxrm4gh7hb49kc",
+  "endpoint_version": 4,
+  "job_id": "c7401839-d3e3-4c62-b46b-437f5724ad1d-u1",
+  "job_status": "IN_QUEUE",
+  "worker_id": "o6lby37polrmdg",
+  "image_commit": "c4d33ce",
+  "disk_gb": 20,
+  "log_evidence": [
+    {
+      "source": "container",
+      "line": "2026-12-03 18:57:03,237 WARNING model: Runpod cache miss: root_exists=False, model_folders=[] (at most 20), HF_TOKEN=set",
+      "ts": "2026-12-03T18:57:03.237932834Z"
+    },
+    {
+      "source": "container",
+      "line": "2026-12-03 18:57:03,237 INFO model: Loading black-forest-labs/FLUX.1-dev from black-forest-labs/FLUX.1-dev (hub) on cuda/torch.bfloat16",
+      "ts": "2026-12-03T18:57:03.237960515Z"
+    },
+    {
+      "source": "container",
+      "line": "RuntimeError: Task error: File reconstruction error: IO Error: No space left on device (os error 28)",
+      "ts": "2026-12-03T18:57:32.911421474Z"
+    }
+  ],
+  "conclusion": "HF_TOKEN reaches the worker; cache root is absent; Hugging Face download starts but fails with no space left on device. No inference or generated images.",
+  "jobs_submitted_total": 1
+}

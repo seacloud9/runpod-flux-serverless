@@ -1,0 +1,59 @@
+{
+  "note": "Wall times include MCP submission/status/tool transfer; Runpod executionTime is the benchmark metric.",
+  "runs": [
+    {
+      "label": "warm1",
+      "wall_s": 21.617,
+      "delayTime": 743,
+      "executionTime": 17849,
+      "id": "51968ba7-715c-43d3-980c-05642ad58f66-u1",
+      "status": "COMPLETED",
+      "workerId": "8lpzv0hg3l1lab",
+      "model": {
+        "cpu_offload": false,
+        "device": "cuda",
+        "dtype": "bfloat16",
+        "id": "black-forest-labs/FLUX.1-dev",
+        "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+        "source": "runpod-cache"
+      },
+      "inference_s": 17.023
+    },
+    {
+      "label": "warm2",
+      "wall_s": 22.046,
+      "delayTime": 22,
+      "executionTime": 17878,
+      "id": "c78035a4-e769-4951-ae3d-90688a0ee86c-u2",
+      "status": "COMPLETED",
+      "workerId": "8lpzv0hg3l1lab",
+      "model": {
+        "cpu_offload": false,
+        "device": "cuda",
+        "dtype": "bfloat16",
+        "id": "black-forest-labs/FLUX.1-dev",
+        "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+        "source": "runpod-cache"
+      },
+      "inference_s": 16.926
+    },
+    {
+      "label": "warm3",
+      "wall_s": 21.379,
+      "delayTime": 19,
+      "executionTime": 17615,
+      "id": "41076cfc-d9a5-45ab-8625-361984df82e1-u2",
+      "status": "COMPLETED",
+      "workerId": "8lpzv0hg3l1lab",
+      "model": {
+        "cpu_offload": false,
+        "device": "cuda",
+        "dtype": "bfloat16",
+        "id": "black-forest-labs/FLUX.1-dev",
+        "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+        "source": "runpod-cache"
+      },
+      "inference_s": 16.939
+    }
+  ]
+}

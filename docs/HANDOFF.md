@@ -7,44 +7,39 @@ order**, how to know each task is done, and when to stop and ask the user.
 **Goal:** a working FLUX.1-dev endpoint on Runpod Serverless, shown working with real generated images, plus clear
 documentation, submitted for the Runpod take-home. Work started 2026-12-03 and the assignment allows 3 days.
 
-**Where things stand (2026-12-03):** T1–T4 are implemented and pushed to the private repo
-`seacloud9/runpod-flux-serverless`. Local verification: 27 tests, both Dockerfile checks, and three sequential
-benchmark jobs through the SDK local server. GitHub CI passed for T1–T4
-([run 47169533683](https://github.com/seacloud9/runpod-flux-serverless/actions/runs/47169533683), commit
-`7006aea`); check the latest workflow before deploying. **Not yet done:** image build, real FLUX.1-dev on a GPU, or any Runpod job.
+**Where things stand (2026-12-03):** the deployed endpoint works with real FLUX.1-dev.
+Endpoint `pxrm4gh7hb49kc` (`runpod-flux-serverless`), image commit `c4d33ce`, Runpod build
+`a0eeaea1-8373-48bd-aa4e-d92293738fd7` COMPLETED, release v0.1.0. The initial build failed on
+Debian cryptography metadata; the Dockerfile venv fix passed 27 tests, both Dockerfile checks,
+GitHub CI, and the real managed build.
 
-**Current prerequisites:** the user confirms the Hugging Face token was created and saved in Runpod as
-`hf_token` (H4 complete by user report). Model download access has not yet been tested. This agent shell
-still has no `RUNPOD_API_KEY`, `HF_TOKEN` or `ENDPOINT_ID`. Runpod MCP is authenticated and its tools work.
-GitHub import is verified by the endpoint's build record. Model cache and runtime environment configuration
-are not exposed by the current endpoint read and remain unverified. No live jobs have been submitted.
+**Live results:** 8 jobs submitted, 7 completed and 1 expected validation failure, producing 10 images.
+All successful jobs ran on worker `8lpzv0hg3l1lab`, PRO 6000 Blackwell MIG 48 GB in US-WA-1,
+with CUDA/bf16, no CPU offload, and `source=runpod-cache`. First job
+`c7401839-d3e3-4c62-b46b-437f5724ad1d-u1`: execution 18.080 s, inference 17.483 s;
+its 1827.012 s queue delay includes the earlier configuration failures and is not a clean cold start.
+Three repeats executed in 17.849/17.878/17.615 s. Same-seed PNG bytes matched across four calls;
+invalid width failed and the next job succeeded on the same worker; four 1024×1024 PNGs returned
+seeds 100–103; non-square WebP decoded correctly. Three prompt-matching demos were visually inspected.
+Evidence and every job ID: `docs/results/2026-12-03-live-verification.json`, adjacent metadata JSON,
+and `docs/images/`; originals/raw payloads are gitignored under `outputs/runpod/`.
 
-**Session verification (2026-12-03):** Runpod MCP is now available and authenticated: `list-endpoints`
-returned no endpoints (complete list, no next page). All 27 local tests and both Dockerfile checks passed again.
-Latest GitHub CI passed for commit `e53198f`
-([run 47170965611](https://github.com/seacloud9/runpod-flux-serverless/actions/runs/47170965611)).
-The shell still has no `RUNPOD_API_KEY`, `HF_TOKEN` or `ENDPOINT_ID`; MCP provides authenticated infrastructure access.
+**Configuration and cost:** user configured Model = black-forest-labs/FLUX.1-dev in the console.
+The console edit dropped ALLOW_DOWNLOAD=0; restored and verified it with the HF_TOKEN secret reference
+preserved (endpoint version 7). Max 1, active/min 0, disk 20 GB, CUDA floor 12.8, FlashBoot enabled.
+GPU pool remains the user's ADA_48_PRO with L40/L40S/RTX 6000 Ada excluded.
+No jobs remain queued/in progress. Health reports 0 unhealthy; the worker list retains two older
+unhealthy entries whose system logs show stopped/removed containers. Verify again before claiming all
+worker records healthy or no workers running. No pods, templates, or volumes were created by this session.
+The live catalog rate is $1.89/hour; warm execution-only estimate $0.009335/image, excluding startup/idle.
+Billing returned no posted records, so total actual spend is not yet established. Keep the initial
+$10 ceiling and 30-job limit; 22 job submissions remain. Peak VRAM and clean cold start are unmeasured.
 
-**Live deployment rebuild (2026-12-03):** user created endpoint `pxrm4gh7hb49kc`
-(`runpod-flux-serverless`) through GitHub import. Initial build
-`7cfcb82e-0585-4c40-82a2-084d5e378b1c` for commit `77d287e` FAILED at 18:31:12 UTC.
-User supplied the build log: pip could not uninstall Debian-owned `cryptography 41.0.7` (missing RECORD).
-Dockerfile now installs into `/opt/venv` with `--system-site-packages`, preserving base CUDA torch and
-its version constraint. A build-time import check covers torch, cryptography, Runpod and FluxPipeline.
-All 27 tests and both Dockerfile checks passed. A disposable Ubuntu 24.04 container reproduced the exact
-failure, then installed cryptography 51.0.0 in the venv while system cryptography stayed 41.0.7.
-Do not submit jobs before a successful rebuild.
-User explicitly approved updating CUDA minimum to 12.8, disk to 20 GB, max workers to 1,
-and FlashBoot on; fresh endpoint read confirms all four, with active/min workers still 0.
-GPU selection remains the user's `ADA_48_PRO` pool with L40, L40S and RTX 6000 Ada excluded
-(the catalog's remaining type is PRO 6000 Blackwell MIG 48GB). Catalog serverless rate: $1.89/worker-hour.
-The user requested the full live tests within the existing 30-job/$10 limits. No jobs submitted yet.
-
-**Next steps:** push the verified fix and create one GitHub release to trigger a rebuild.
-After a successful build, continue D3–D4 on
-the existing endpoint. The initial working ceiling is $10 out of $100 available credit; section 0 still
-requires approval for additional resource changes. Never paste tokens or authorization callback URLs into chat.
-No release has been created. T5 remains optional.
+**Next steps:** review the saved results and prepare section 6's submission bundle when requested.
+Do not repeat live tests without a new reason. Keep the endpoint for now; deletion requires user approval.
+The shell has no RUNPOD_API_KEY/HF_TOKEN; authenticated Runpod MCP works. User-only submission and repo
+visibility decisions remain outstanding. The integration also queued builds on main pushes, so avoid
+pushing during live measurements. T5 remains optional.
 
 ---
 
@@ -247,3 +242,10 @@ execution timeout 600 s.
 | 2026-12-03 | D1/D2: initial deployment | Build in progress | User created `pxrm4gh7hb49kc`; approved CUDA 12.8+, disk 20 GB, max 1, FlashBoot on; verified by read-back; min 0; first build `7cfcb82e-0585-4c40-82a2-084d5e378b1c` BUILDING; local 27 tests and Dockerfile checks passed again |
 | 2026-12-03 | D2: build failure | Waiting for build log excerpt | Build FAILED at 18:31:12 UTC; generic Docker exit 1 only; user asked for failing step from Builds tab; health shows 0 jobs and 0 workers; no live test results yet |
 | 2026-12-03 | D2: Debian package conflict fix | Locally verified | User log identifies cryptography 41.0.7 missing RECORD; worker dependencies moved into a system-site-packages venv; 27 tests and both Dockerfile checks pass; disposable Ubuntu container reproduces failure and proves venv fix preserves system package |
+| 2026-12-03 | D2: rebuild | BUILDING | Fix `c4d33ce`; published v0.1.0; build `a0eeaea1-8373-48bd-aa4e-d92293738fd7`; docs push `611a584` also queued a build (subsequently CANCELLED); hold further pushes during live tests |
+| 2026-12-03 | D2/D3: built image, startup blocker | Image built; no generated image | Rebuild COMPLETED 18:43:05 UTC; first job `c7401839-d3e3-4c62-b46b-437f5724ad1d-u1` queued; PRO 6000 Blackwell MIG 48GB in US-WA-1 passes hardware checks, then HF 401; logs show no cache and HF_TOKEN unset; awaiting approval for cancel/env changes and user console Model configuration |
+| 2026-12-03 | Endpoint HF_TOKEN wiring | Saved and read-back verified | User approved; HF_TOKEN references existing hf_token secret; version 4; workers picked up version 4; first job still IN_QUEUE; fresh worker-log API calls time out; model loading and full live tests remain unverified |
+| 2026-12-03 | Live verification after token wiring | Token reaches worker; disk blocker | Worker `o6lby37polrmdg` logs HF_TOKEN=set, cache root absent, Hub download starts, then no space left at 18:57:32 UTC; job still queued; no images; requested approval to cancel/disable fallback and user console Model configuration |
+| 2026-12-03 | Disable fallback downloads | Saved and read-back verified | User requested no downloads; set ALLOW_DOWNLOAD=0 with HF_TOKEN reference preserved; endpoint version 5; managed cache still needs console Model configuration; CLI absent and API key missing |
+
+| 2026-12-03 | D3–D4, R1–R3: live verification | Passed | 8 jobs, 7 completed and 1 expected validation failure; 10 images; cached CUDA/bf16 generation, three repeats, identical seeds, recovery, four-image batch and WebP passed; README results and 3 previews added; min workers 0; see docs/results/2026-12-03-live-verification.json |

@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-03",
+  "source": "Runpod MCP get-gpu-type",
+  "gpu_type_id": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 2g.48gb",
+  "serverless_usd_per_hour": 1.89,
+  "billing_source": "Runpod MCP list-serverless-billing, endpoint pxrm4gh7hb49kc, current day",
+  "billing_records_returned": 0,
+  "note": "No posted billing records yet; this does not establish zero actual spend. Execution-only estimates exclude startup and idle time."
+}

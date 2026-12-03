@@ -1,0 +1,33 @@
+{
+  "delayTime": 19,
+  "executionTime": 17615,
+  "id": "41076cfc-d9a5-45ab-8625-361984df82e1-u2",
+  "output": {
+    "mime_type": "image/png",
+    "model": {
+      "cpu_offload": false,
+      "device": "cuda",
+      "dtype": "bfloat16",
+      "id": "black-forest-labs/FLUX.1-dev",
+      "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+      "source": "runpod-cache"
+    },
+    "parameters": {
+      "guidance_scale": 3.5,
+      "height": 1024,
+      "max_sequence_length": 512,
+      "num_images": 1,
+      "num_inference_steps": 28,
+      "output_format": "png",
+      "prompt": "A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic",
+      "quality": 90,
+      "seed": 42,
+      "width": 1024
+    },
+    "timings": {
+      "inference_s": 16.939
+    }
+  },
+  "status": "COMPLETED",
+  "workerId": "8lpzv0hg3l1lab"
+}

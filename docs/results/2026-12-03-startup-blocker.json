@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-03",
+  "endpoint_id": "pxrm4gh7hb49kc",
+  "build_id": "a0eeaea1-8373-48bd-aa4e-d92293738fd7",
+  "build_status": "COMPLETED",
+  "commit": "c4d33ce1e2604aa6478e7d8fd2dc6db48cd7dd8b",
+  "image": "registry.runpod.net/seacloud9-runpod-flux-serverless-main-dockerfile_1482494251_96b27d8fcb4b792dd142:c4d33ce1e",
+  "job_id": "c7401839-d3e3-4c62-b46b-437f5724ad1d-u1",
+  "input": {
+    "prompt": "A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic",
+    "seed": 42,
+    "width": 1024,
+    "height": 1024,
+    "num_inference_steps": 28
+  },
+  "job_status": {
+    "id": "c7401839-d3e3-4c62-b46b-437f5724ad1d-u1",
+    "status": "IN_QUEUE",
+    "workerHealth": {
+      "idle": 1,
+      "initializing": 1,
+      "running": 0,
+      "throttled": 0,
+      "total": 3,
+      "unhealthy": 1
+    },
+    "hint": "1 of 3 worker(s) on this endpoint are UNHEALTHY — the container is likely crash-looping (repeated starts that exit before the handler runs). The job can stay IN_QUEUE indefinitely; this is a worker failure, NOT a capacity shortage. Inspect the logs with stream-worker-logs (workerId: e3ojc1oplcmwd2)."
+  },
+  "worker_id": "e3ojc1oplcmwd2",
+  "gpu_type": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 2g.48gb",
+  "data_center": "US-WA-1",
+  "startup_log_evidence": [
+    {
+      "source": "container",
+      "line": "huggingface_hub.errors.GatedRepoError: 401 Client Error. (Request ID: Root=1-6b11b917-3352c42709628f090d5070fa;303c0bb9-cc77-407f-b843-a1f3cc1c9109)",
+      "ts": "2026-12-03T18:46:47.165251803Z"
+    },
+    {
+      "source": "container",
+      "line": "Access to model black-forest-labs/FLUX.1-dev is restricted. You must have access to it and be authenticated to access it. Please log in.",
+      "ts": "2026-12-03T18:46:47.165258703Z"
+    },
+    {
+      "source": "container",
+      "line": "2026-12-03 18:46:57,227 WARNING model: Runpod cache miss: root_exists=False, model_folders=[] (at most 20), HF_TOKEN=unset",
+      "ts": "2026-12-03T18:46:57.227726612Z"
+    },
+    {
+      "source": "container",
+      "line": "2026-12-03 18:46:57,227 INFO model: Loading black-forest-labs/FLUX.1-dev from black-forest-labs/FLUX.1-dev (hub) on cuda/torch.bfloat16",
+      "ts": "2026-12-03T18:46:57.227739231Z"
+    },
+    {
+      "source": "container",
+      "line": "huggingface_hub.errors.GatedRepoError: 401 Client Error. (Request ID: Root=1-6b11b921-4840454b4e3b7e17323d0f5a;4c97236c-b595-4889-a1f4-912c52f6024b)",
+      "ts": "2026-12-03T18:46:57.477199244Z"
+    },
+    {
+      "source": "container",
+      "line": "Access to model black-forest-labs/FLUX.1-dev is restricted. You must have access to it and be authenticated to access it. Please log in.",
+      "ts": "2026-12-03T18:46:57.477208918Z"
+    }
+  ],
+  "images_generated": 0,
+  "live_jobs_submitted": 1,
+  "remaining_live_tests": "Not run: startup blocked on missing token and model cache."
+}

@@ -1,0 +1,36 @@
+{
+  "delayTime": 2256,
+  "executionTime": 12899,
+  "id": "b92c0f68-e7b7-4eba-95f6-cdd667e6c9aa-u2",
+  "output": {
+    "mime_type": "image/webp",
+    "model": {
+      "cpu_offload": false,
+      "device": "cuda",
+      "dtype": "bfloat16",
+      "id": "black-forest-labs/FLUX.1-dev",
+      "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+      "source": "runpod-cache"
+    },
+    "parameters": {
+      "guidance_scale": 3.5,
+      "height": 768,
+      "max_sequence_length": 512,
+      "num_images": 1,
+      "num_inference_steps": 28,
+      "output_format": "webp",
+      "prompt": "A red fox standing on a snowy ridge overlooking a pine forest at sunrise, cinematic wildlife photograph",
+      "quality": 90,
+      "seed": 21,
+      "width": 1024
+    },
+    "timings": {
+      "inference_s": 12.707
+    },
+    "seeds": [
+      21
+    ]
+  },
+  "status": "COMPLETED",
+  "workerId": "8lpzv0hg3l1lab"
+}
