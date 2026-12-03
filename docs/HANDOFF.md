@@ -20,8 +20,13 @@ to Codex at `https://mcp.runpod.io/`; browser OAuth sign-in succeeded (`codex mc
 exposed the newly added tools yet. H3/API access, H5/GitHub integration
 and the endpoint remain unverified. No Runpod resources or live jobs have been created by this session.
 
-**Next steps:** reload/reconnect the Codex MCP connection so the agent can list endpoints, then
-follow D1 in the console to connect the private GitHub repo and create the endpoint. The initial working
+**Session verification (2026-12-03):** Runpod MCP is now available and authenticated: `list-endpoints`
+returned no endpoints (complete list, no next page). All 27 local tests and both Dockerfile checks passed again.
+Latest GitHub CI passed for commit `e53198f`
+([run 47170965611](https://github.com/seacloud9/runpod-flux-serverless/actions/runs/47170965611)).
+The shell still has no `RUNPOD_API_KEY`, `HF_TOKEN` or `ENDPOINT_ID`; MCP provides authenticated infrastructure access.
+
+**Next steps:** follow D1 in the console to connect the private GitHub repo and create the endpoint. The initial working
 ceiling is $10 out of $100 available credit; section 0 still requires approval for resource changes. Report
 only the endpoint ID back to the agent. Never paste tokens or authorization callback URLs into chat.
 No release has been created; the first endpoint import triggers its initial build. T5 remains optional.
@@ -223,3 +228,4 @@ execution timeout 600 s.
 | 2026-12-03 | Budget guidance | Recorded | User reports $100 available and requests conservative use; agent working ceiling $10 for initial deployment/tests |
 | 2026-12-03 | Hugging Face secret | Confirmed by user | Read token created and Runpod `hf_token` saved; actual model access remains untested |
 | 2026-12-03 | Runpod MCP OAuth | ✅ authenticated | Added hosted `runpod` connection; CLI reports successful login and enabled OAuth; tools not yet exposed to current conversation |
+| 2026-12-03 | Session verification | ✅ MCP access and local checks | MCP lists 0 endpoints; 27 tests and both Dockerfile checks passed; latest CI run 47170965611 passed; 0 live jobs submitted; D1 console creation remains next |
