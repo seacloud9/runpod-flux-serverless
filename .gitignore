@@ -4,6 +4,7 @@
 __pycache__/
 *.pyc
 outputs/
+submission/
 .env
 .env.*
 !.env.example

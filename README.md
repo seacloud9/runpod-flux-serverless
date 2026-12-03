@@ -65,16 +65,17 @@ Unknown fields and out-of-range values fail the job with a message listing every
    | Endpoint type | Queue |
    | GPU | 48 GB class (L40S, RTX 6000 Ada, A6000); 80 GB (A100, H100) as a fallback. *Provisional: FLUX.1-dev in bf16 needs about 34 GB of VRAM.* |
    | Model (cached model) | `black-forest-labs/FLUX.1-dev` |
-   | Environment variables | `HF_TOKEN` = `{{ RUNPOD_SECRET_hf_token }}` |
+   | Environment variables | `HF_TOKEN` = `{{ RUNPOD_SECRET_hf_token }}`; `ALLOW_DOWNLOAD=0` for the first deploy |
    | Allowed CUDA versions | 12.8 and newer (the base image is built on CUDA 12.8.1) |
    | Container disk | 20 GB (*provisional*) |
-   | Workers | Max 1–2, Active 0. Turn on FlashBoot. |
+   | Workers | Max 1, Active 0. Turn on FlashBoot. |
    | Execution timeout | 600 s |
 
 4. **Deploy.** The first build and first worker start take a while. Runpod caches the model before the worker starts, and you aren't billed for that download time. Wait until **Workers** shows one ready, or just send a job, which waits in the queue.
 5. **Redeploy after code changes** by publishing a new **GitHub release**. Pushing a commit alone doesn't rebuild.
 
-> To run on a 24 GB GPU (RTX 4090, L4), set `ENABLE_CPU_OFFLOAD=1`. It works but is several times slower.
+> CPU offload (`ENABLE_CPU_OFFLOAD=1`) is an option for 24 GB GPUs (RTX 4090, L4),
+> but its memory use and speed have not been measured in this project. Start with a 48 GB GPU.
 
 ## Call the endpoint
 
@@ -162,6 +163,18 @@ never guesses between snapshots) → download from Hugging Face into `HF_HOME`.
   the same GPU type and versions. The response always reports the seed used.
 - **Failures.** Bad input fails the job with a clear message, and the worker keeps serving. A GPU out-of-memory
   error fails the job and recycles the worker (`refresh_worker`).
+
+## Troubleshooting
+
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| Image build fails | Dependency installation or Dockerfile error | Read the endpoint's Builds tab, fix the reported error, run checks, then push and publish a new GitHub release. |
+| Job stays `IN_QUEUE` | Cache miss downloading the whole model repo (about 58 GB), or no eligible GPU available | Keep polling the existing job ID. Check cache progress and GPU availability before requesting a configuration change. |
+| Worker repeatedly crashes | Model loading, dependency or configuration failure | Read worker logs and fix the first startup exception; confirm the model setting, token, GPU memory and CUDA compatibility. |
+| Hugging Face `401` / `403` | Missing/invalid token, missing gated-repo permission or unaccepted license | Accept the FLUX.1-dev license, grant the token read access to this gated repo, and check that the Runpod `hf_token` secret is referenced by `HF_TOKEN`. Never print its value. |
+| CUDA out of memory | Too little VRAM for weights or the request | Use the planned 48 GB GPU and reduce size or image count; obtain approval before switching GPUs or enabling CPU offload. OOM responses request worker recycling. |
+| `/runsync` returns `524` | Cold start exceeds the edge timeout | Use `/run` and poll `/status/<id>`; avoid resubmitting the same job. |
+| `model.source` is `hub` rather than `runpod-cache` | Missing Model setting, inaccessible cache or unmatched revision | Set Model to `black-forest-labs/FLUX.1-dev`, verify token/license and `MODEL_REVISION`, and read cache-miss logs for root existence and up to 20 cached folder names. `ALLOW_DOWNLOAD=0` prevents a large fallback download. |
 
 ## Project layout
 

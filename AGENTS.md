@@ -3,6 +3,9 @@
 Instructions for AI coding agents (and humans) working in this repo. Read this before changing code
 or touching Runpod resources.
 
+> **Current work plan: [`docs/HANDOFF.md`](docs/HANDOFF.md).** Start there. It lists the next tasks in order,
+> what you're allowed to do without asking, the human-only steps, and when to stop and ask.
+
 ## What this is
 
 A take-home case study for Runpod: **deploy a Serverless endpoint that takes a text prompt and returns
@@ -36,6 +39,7 @@ make check     # py_compile + docker build --check on both Dockerfiles (linux/am
 make run-once  # one job through the real SDK entrypoint (--test_input), then exit
 make serve     # local API server on :8000 (PORT=... to change; :8765 is often taken on this machine)
 make smoke     # client → local server → saves outputs/local/*.png
+make bench ENDPOINT_ID=...    # sequential first/warm calls + summary JSON
 make invoke ENDPOINT_ID=...   # client → deployed endpoint (needs RUNPOD_API_KEY)
 ```
 
@@ -86,7 +90,7 @@ Report these stages separately; don't claim a later one from an earlier one.
 |---|---|---|
 | Authored | ✅ | this repo |
 | Static checks (`make check`) | ✅ passed | py_compile; `docker build --check` on both Dockerfiles, no warnings |
-| Handler run locally (tiny model, CPU) | ✅ passed | `make test` (25 tests); `make smoke` and `/runsync` against the local API server |
+| Handler run locally (tiny model, CPU) | ✅ passed | `make test` (27 tests, 2026-12-03); three-job local benchmark; `make smoke` and `/runsync` against the local API server |
 | Image built | ⏳ not yet | built by Runpod's GitHub integration on the first release |
 | Real FLUX.1-dev on a GPU | ⏳ not yet | needs the deployed endpoint |
 | End-to-end on Runpod | ⏳ not yet | `make invoke`; save the image + metadata from `outputs/runpod/` for the submission |
