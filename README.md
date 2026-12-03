@@ -1,5 +1,7 @@
 # FLUX.1-dev on Runpod Serverless
 
+[![CI](https://github.com/seacloud9/runpod-flux-serverless/actions/workflows/ci.yml/badge.svg)](https://github.com/seacloud9/runpod-flux-serverless/actions/workflows/ci.yml)
+
 A queue-based Runpod Serverless worker that turns a text prompt into an image using
 [black-forest-labs/FLUX.1-dev](https://huggingface.co/black-forest-labs/FLUX.1-dev) through 🤗 diffusers.
 
@@ -64,6 +66,7 @@ Unknown fields and out-of-range values fail the job with a message listing every
    | GPU | 48 GB class (L40S, RTX 6000 Ada, A6000); 80 GB (A100, H100) as a fallback. *Provisional: FLUX.1-dev in bf16 needs about 34 GB of VRAM.* |
    | Model (cached model) | `black-forest-labs/FLUX.1-dev` |
    | Environment variables | `HF_TOKEN` = `{{ RUNPOD_SECRET_hf_token }}` |
+   | Allowed CUDA versions | 12.8 and newer (the base image is built on CUDA 12.8.1) |
    | Container disk | 20 GB (*provisional*) |
    | Workers | Max 1–2, Active 0. Turn on FlashBoot. |
    | Execution timeout | 600 s |

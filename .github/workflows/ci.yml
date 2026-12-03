@@ -1,0 +1,33 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: tiny-flux-${{ runner.os }}-${{ hashFiles('requirements*.txt') }}
+      - name: Install dependencies (CPU torch)
+        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt
+      - name: Test handler with tiny model
+        env:
+          MODEL_ID: hf-internal-testing/tiny-flux-pipe
+          MIN_IMAGE_SIDE: '32'
+          DEVICE: cpu
+        run: python -m pytest -q
+      - name: Compile Python
+        run: python -m py_compile src/*.py scripts/*.py tests/*.py
+      - name: Check both Dockerfiles
+        run: |
+          docker build --check --platform linux/amd64 .
+          docker build --check --platform linux/amd64 -f Dockerfile.baked --build-arg WORKER_IMAGE=scratch .
