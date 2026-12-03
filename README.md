@@ -168,7 +168,7 @@ never guesses between snapshots) → download from Hugging Face into `HF_HOME`.
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| Image build fails | Dependency installation or Dockerfile error | Read the endpoint's Builds tab, fix the reported error, run checks, then push and publish a new GitHub release. |
+| Image build fails | Dependency installation or Dockerfile error | Read the endpoint's Builds tab, fix the reported error, run checks, then push and publish a new GitHub release. The worker installs dependencies into `/opt/venv`, inheriting the base image's CUDA torch; this avoids pip uninstall errors for Debian-owned packages such as `cryptography`. |
 | Job stays `IN_QUEUE` | Cache miss downloading the whole model repo (about 58 GB), or no eligible GPU available | Keep polling the existing job ID. Check cache progress and GPU availability before requesting a configuration change. |
 | Worker repeatedly crashes | Model loading, dependency or configuration failure | Read worker logs and fix the first startup exception; confirm the model setting, token, GPU memory and CUDA compatibility. |
 | Hugging Face `401` / `403` | Missing/invalid token, missing gated-repo permission or unaccepted license | Accept the FLUX.1-dev license, grant the token read access to this gated repo, and check that the Runpod `hf_token` secret is referenced by `HF_TOKEN`. Never print its value. |

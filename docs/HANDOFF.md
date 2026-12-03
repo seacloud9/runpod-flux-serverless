@@ -25,20 +25,23 @@ Latest GitHub CI passed for commit `e53198f`
 ([run 47170965611](https://github.com/seacloud9/runpod-flux-serverless/actions/runs/47170965611)).
 The shell still has no `RUNPOD_API_KEY`, `HF_TOKEN` or `ENDPOINT_ID`; MCP provides authenticated infrastructure access.
 
-**Live deployment blocked on build logs (2026-12-03):** user created endpoint `pxrm4gh7hb49kc`
+**Live deployment rebuild (2026-12-03):** user created endpoint `pxrm4gh7hb49kc`
 (`runpod-flux-serverless`) through GitHub import. Initial build
 `7cfcb82e-0585-4c40-82a2-084d5e378b1c` for commit `77d287e` FAILED at 18:31:12 UTC.
-The build read reports only `docker buildx build` returning exit status 1, with no failing step.
-The MCP tools have no build-log reader and the shell has no API key; user was asked for the error excerpt
-from the endpoint's Builds tab. Do not guess the cause or submit jobs before a successful build.
+User supplied the build log: pip could not uninstall Debian-owned `cryptography 41.0.7` (missing RECORD).
+Dockerfile now installs into `/opt/venv` with `--system-site-packages`, preserving base CUDA torch and
+its version constraint. A build-time import check covers torch, cryptography, Runpod and FluxPipeline.
+All 27 tests and both Dockerfile checks passed. A disposable Ubuntu 24.04 container reproduced the exact
+failure, then installed cryptography 51.0.0 in the venv while system cryptography stayed 41.0.7.
+Do not submit jobs before a successful rebuild.
 User explicitly approved updating CUDA minimum to 12.8, disk to 20 GB, max workers to 1,
 and FlashBoot on; fresh endpoint read confirms all four, with active/min workers still 0.
 GPU selection remains the user's `ADA_48_PRO` pool with L40, L40S and RTX 6000 Ada excluded
 (the catalog's remaining type is PRO 6000 Blackwell MIG 48GB). Catalog serverless rate: $1.89/worker-hour.
 The user requested the full live tests within the existing 30-job/$10 limits. No jobs submitted yet.
 
-**Next steps:** obtain the build error excerpt, fix the failing step, run local checks, push and create
-one GitHub release for the finished fix to trigger a rebuild. After a successful build, continue D3–D4 on
+**Next steps:** push the verified fix and create one GitHub release to trigger a rebuild.
+After a successful build, continue D3–D4 on
 the existing endpoint. The initial working ceiling is $10 out of $100 available credit; section 0 still
 requires approval for additional resource changes. Never paste tokens or authorization callback URLs into chat.
 No release has been created. T5 remains optional.
@@ -243,3 +246,4 @@ execution timeout 600 s.
 | 2026-12-03 | Session verification | ✅ MCP access and local checks | MCP lists 0 endpoints; 27 tests and both Dockerfile checks passed; latest CI run 47170965611 passed; 0 live jobs submitted; D1 console creation remains next |
 | 2026-12-03 | D1/D2: initial deployment | Build in progress | User created `pxrm4gh7hb49kc`; approved CUDA 12.8+, disk 20 GB, max 1, FlashBoot on; verified by read-back; min 0; first build `7cfcb82e-0585-4c40-82a2-084d5e378b1c` BUILDING; local 27 tests and Dockerfile checks passed again |
 | 2026-12-03 | D2: build failure | Waiting for build log excerpt | Build FAILED at 18:31:12 UTC; generic Docker exit 1 only; user asked for failing step from Builds tab; health shows 0 jobs and 0 workers; no live test results yet |
+| 2026-12-03 | D2: Debian package conflict fix | Locally verified | User log identifies cryptography 41.0.7 missing RECORD; worker dependencies moved into a system-site-packages venv; 27 tests and both Dockerfile checks pass; disposable Ubuntu container reproduces failure and proves venv fix preserves system package |

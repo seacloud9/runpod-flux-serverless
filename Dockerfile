@@ -23,10 +23,16 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 # Dependencies before code, so a code-only change reuses this (large) layer.
+# Keep pip installs separate from Debian-owned packages (cryptography has no
+# pip RECORD to uninstall). Inherit system packages to reuse CUDA torch.
 # The constraint stops pip from swapping out the base image's CUDA build of torch.
+ENV VIRTUAL_ENV=/opt/venv
+ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 COPY requirements.txt .
-RUN python3 -c "import torch; print(f'torch=={torch.__version__}')" > /tmp/torch-constraint.txt \
- && python3 -m pip install --no-cache-dir -c /tmp/torch-constraint.txt -r requirements.txt \
+RUN python3 -m venv --system-site-packages "${VIRTUAL_ENV}" \
+ && "${VIRTUAL_ENV}/bin/python3" -c "import torch; print(f'torch=={torch.__version__}')" > /tmp/torch-constraint.txt \
+ && "${VIRTUAL_ENV}/bin/python3" -m pip install --no-cache-dir -c /tmp/torch-constraint.txt -r requirements.txt \
+ && "${VIRTUAL_ENV}/bin/python3" -c "import torch, cryptography, runpod; from diffusers import FluxPipeline; print('Worker imports OK; torch', torch.__version__)" \
  && rm /tmp/torch-constraint.txt
 
 COPY src/ ./src/
