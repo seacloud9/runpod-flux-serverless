@@ -9,9 +9,9 @@ documentation, submitted for the Runpod take-home. Work started 2026-12-03 and t
 
 **Where things stand (2026-12-03):** T1–T4 are implemented and pushed to the private repo
 `seacloud9/runpod-flux-serverless`. Local verification: 27 tests, both Dockerfile checks, and three sequential
-benchmark jobs through the SDK local server. GitHub CI passed for T1
-([run 47169123989](https://github.com/seacloud9/runpod-flux-serverless/actions/runs/47169123989)); check the
-latest workflow before deploying. **Not yet done:** image build, real FLUX.1-dev on a GPU, or any Runpod job.
+benchmark jobs through the SDK local server. GitHub CI passed for T1–T4
+([run 47169533683](https://github.com/seacloud9/runpod-flux-serverless/actions/runs/47169533683), commit
+`7006aea`); check the latest workflow before deploying. **Not yet done:** image build, real FLUX.1-dev on a GPU, or any Runpod job.
 
 **Current blocker:** the user confirms credits and browser logins, but believes the Runpod `hf_token` secret
 has not been configured. This agent shell has no `RUNPOD_API_KEY`, `HF_TOKEN` or `ENDPOINT_ID`, and no Runpod
@@ -20,7 +20,7 @@ remain unverified; H4 needs setup. No Runpod resources have been created or modi
 
 **Next user steps:** accept the gated model license if needed, create a Hugging Face read token with access
 to FLUX.1-dev, then add it to Runpod's Secrets as `hf_token`. Keep tokens out of chat and files. Connect the
-GitHub repo in Runpod, then follow D1 in the console. Before creating the endpoint, decide a spending cap;
+GitHub repo in Runpod, then follow D1 in the console. The initial working ceiling is $10 out of $100 available credit;
 section 0 still requires approval for resource changes. Report only the endpoint ID back to the agent.
 For API access, connect the Runpod MCP in the agent or provide the documented environment variables to
 the agent process (not merely another terminal). No release has been created; the first endpoint import
@@ -42,7 +42,10 @@ Defaults are conservative. Do not go beyond them unless the user changes this se
 | Anything that spends money beyond the jobs above | ❌ ask first |
 | Make the repo public, add collaborators, submit on Ashby | ❌ user only |
 
-Approved Runpod budget: `$____` (the user fills this in). Endpoint ID once created: `__________`.
+Budget context (user, 2026-12-03): **$100 available credit; conserve it and avoid using the full balance.**
+Agent working ceiling for the first deployment and live tests: **$10**; pause before raising it. This is a
+conservative limit selected by the agent, not a user request to spend $10. Resource-creation/change approvals
+above still apply. Endpoint ID once created: `__________`.
 
 ## 1. Session setup (every session)
 
@@ -217,3 +220,4 @@ execution timeout 600 s.
 | 2026-12-03 | T3: sequential benchmark client | ✅ | `3affc7f`; SDK server on :8017, three completed local jobs; `outputs/local/bench-20261203-100252-129749000.json` |
 | 2026-12-03 | T4: troubleshooting + handoff review | ✅ | Seven symptom/cause/fix rows; aligned Max workers 1 and first-deploy `ALLOW_DOWNLOAD=0`; non-square test stays within authorization |
 | 2026-12-03 | Deployment prerequisites | Waiting | Credits confirmed by user; `hf_token` secret not yet configured; API access and endpoint unverified; 0 live jobs submitted |
+| 2026-12-03 | Budget guidance | Recorded | User reports $100 available and requests conservative use; agent working ceiling $10 for initial deployment/tests |
