@@ -55,7 +55,12 @@ def main() -> None:
     p.add_argument("--format", choices=["png", "jpeg", "webp"], dest="output_format")
     p.add_argument("--out-dir", default="outputs")
     p.add_argument("--timeout", type=float, default=900, help="seconds to wait (cold starts can take minutes)")
+    p.add_argument("--repeat", type=int, help="sequential jobs; first labeled cold/first, then warm")
     args = p.parse_args()
+    if args.repeat is not None and args.repeat < 1:
+        p.error("--repeat must be at least 1")
+    if args.timeout <= 0:
+        p.error("--timeout must be positive")
 
     if args.endpoint_id:
         api_key = os.environ.get("RUNPOD_API_KEY")
@@ -71,35 +76,65 @@ def main() -> None:
     job_input = {"prompt": args.prompt}
     job_input.update({f: getattr(args, f) for f in fields if getattr(args, f) is not None})
 
-    started = time.time()
+    repeat = args.repeat if args.repeat is not None else 1
+    rows = []
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    summary_path = out_dir / f"bench-{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() % 1_000_000_000:09d}.json"
+    try:
+        for i in range(repeat):
+            label = "cold/first" if i == 0 else f"warm {i}"
+            print(f"\n{label} ({i + 1}/{repeat})")
+            row = run_job(base, api_key, job_input, local=bool(args.local),
+                          timeout=args.timeout, out_dir=out_dir)
+            rows.append({"run": i + 1, "label": label, **row})
+    finally:
+        if args.repeat is not None:
+            summary_path.write_text(json.dumps({"input": job_input, "requested_runs": repeat,
+                                               "runs": rows}, indent=2))
+            print("\nrun         delayTime(s)  executionTime(s)  inference_s  wall_s  model.source")
+            for row in rows:
+                def seconds(value):
+                    return "n/a" if value is None else f"{value / 1000:.3f}"
+                inference = row["inference_s"]
+                inference = "n/a" if inference is None else f"{inference:.3f}"
+                print(f"{row['label']:<11} {seconds(row['delayTime']):>12}  "
+                      f"{seconds(row['executionTime']):>16}  {inference:>11}  "
+                      f"{row['wall_s']:>6.3f}  {row['model_source'] or 'n/a'}")
+            print(f"benchmark {summary_path}")
+
+
+def run_job(base: str, api_key: str | None, job_input: dict, *,
+            local: bool, timeout: float, out_dir: Path) -> dict:
+    started = time.monotonic()
     job = request("POST", f"{base}/run", api_key, {"input": job_input})
     job_id = job["id"]
     print(f"submitted job {job_id} to {base}")
 
     # Runpod's API polls status with GET; the SDK's local simulator only accepts
     # POST (and runs the job during that first status call).
-    status_method = "POST" if args.local else "GET"
+    status_method = "POST" if local else "GET"
     last_status = None
     while True:
         status = request(status_method, f"{base}/status/{job_id}", api_key)
         state = status.get("status")
         if state != last_status:
-            print(f"  [{time.time() - started:6.1f}s] {state}")
+            print(f"  [{time.monotonic() - started:6.1f}s] {state}")
             last_status = state
         if state in TERMINAL:
             break
-        if time.time() - started > args.timeout:
-            sys.exit(f"gave up after {args.timeout:.0f}s; job {job_id} is still {state}")
+        if time.monotonic() - started > timeout:
+            sys.exit(f"gave up after {timeout:.0f}s; job {job_id} is still {state}")
         time.sleep(2)
 
     if state != "COMPLETED":
         sys.exit(f"job {state}: {json.dumps(status.get('error') or status, indent=2)[:2000]}")
 
     output = status["output"]
-    out_dir = Path(args.out_dir)
+    out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     ext = EXTENSIONS.get(output.get("mime_type"), "png")
-    stamp = time.strftime("%Y%m%d-%H%M%S")
+    stamp = time.strftime("%Y%m%d-%H%M%S") + f"-{time.time_ns() % 1_000_000_000:09d}"
     for i, item in enumerate(output["images"]):
         path = out_dir / f"{stamp}-{job_id[:8]}-{i}-seed{item['seed']}.{ext}"
         path.write_bytes(base64.b64decode(item["image"]))
@@ -115,6 +150,17 @@ def main() -> None:
     for key in ("delayTime", "executionTime"):
         if key in status:
             print(f"{key}: {status[key] / 1000:.1f}s")
+
+    return {
+        "id": job_id,
+        "status": state,
+        "delayTime": status.get("delayTime"),
+        "executionTime": status.get("executionTime"),
+        "inference_s": output.get("timings", {}).get("inference_s"),
+        "wall_s": round(time.monotonic() - started, 3),
+        "model_source": output.get("model", {}).get("source"),
+        "metadata_path": str(meta_path),
+    }
 
 
 if __name__ == "__main__":

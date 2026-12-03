@@ -6,11 +6,12 @@
 
 PY        := .venv/bin/python
 PORT      ?= 8000
+REPEAT    ?= 4
 PROMPT    ?= A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic
 LOCAL_ENV := MODEL_ID=hf-internal-testing/tiny-flux-pipe MIN_IMAGE_SIDE=32 DEVICE=cpu \
              HF_HOME=$(CURDIR)/.cache/huggingface
 
-.PHONY: help setup test run-once serve smoke invoke check clean
+.PHONY: help setup test run-once serve smoke invoke bench check clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -36,6 +37,10 @@ smoke: ## Send a job to the local server started by `make serve`, save the image
 invoke: ## Call the deployed endpoint: make invoke ENDPOINT_ID=... (needs RUNPOD_API_KEY)
 	@test -n "$(ENDPOINT_ID)" || (echo "set ENDPOINT_ID=<your endpoint id>"; exit 1)
 	$(PY) scripts/client.py --endpoint-id $(ENDPOINT_ID) "$(PROMPT)" --seed 42 --out-dir outputs/runpod
+
+bench: ## Benchmark first/warm calls: make bench ENDPOINT_ID=... REPEAT=4
+	@test -n "$(ENDPOINT_ID)" || (echo "set ENDPOINT_ID=<your endpoint id>"; exit 1)
+	$(PY) scripts/client.py --endpoint-id $(ENDPOINT_ID) "$(PROMPT)" --seed 42 --repeat $(REPEAT) --out-dir outputs/runpod
 
 # The base image is amd64-only (like Runpod hosts); on an arm64 Mac the linter
 # flags that, so the check skips that rule. This build-arg replaces any

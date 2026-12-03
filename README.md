@@ -102,6 +102,18 @@ make invoke ENDPOINT_ID=$ENDPOINT_ID PROMPT="A cozy cabin in a snowy pine forest
 # or: .venv/bin/python scripts/client.py --endpoint-id $ENDPOINT_ID "your prompt" --seed 42 --steps 28
 ```
 
+Benchmark sequential calls (first labeled `cold/first`, then `warm`; the labels do not prove worker temperature):
+
+```bash
+make bench ENDPOINT_ID=$ENDPOINT_ID REPEAT=4
+# Local server:
+.venv/bin/python scripts/client.py --local http://localhost:8000 "a red fox" --width 64 --height 64 --steps 2 --seed 42 --repeat 3 --out-dir outputs/local
+```
+
+The table reports queue delay, execution, inference and client wall time in seconds, plus the model source.
+`bench-<timestamp>.json` records each job ID and metadata path; API `delayTime` and `executionTime` remain
+in milliseconds in JSON. Missing simulator timings appear as `n/a`.
+
 ## Run locally
 
 You need [uv](https://docs.astral.sh/uv/) and `make`. No GPU, Docker or Hugging Face token required.
