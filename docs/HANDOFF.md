@@ -15,10 +15,9 @@ benchmark jobs through the SDK local server. GitHub CI passed for T1–T4
 
 **Current prerequisites:** the user confirms the Hugging Face token was created and saved in Runpod as
 `hf_token` (H4 complete by user report). Model download access has not yet been tested. This agent shell
-still has no `RUNPOD_API_KEY`, `HF_TOKEN` or `ENDPOINT_ID`. The hosted Runpod MCP connection has been added
-to Codex at `https://mcp.runpod.io/`; browser OAuth sign-in succeeded (`codex mcp list`: enabled, `o_auth`). The current conversation has not
-exposed the newly added tools yet. H3/API access, H5/GitHub integration
-and the endpoint remain unverified. No Runpod resources or live jobs have been created by this session.
+still has no `RUNPOD_API_KEY`, `HF_TOKEN` or `ENDPOINT_ID`. Runpod MCP is authenticated and its tools work.
+GitHub import is verified by the endpoint's build record. Model cache and runtime environment configuration
+are not exposed by the current endpoint read and remain unverified. No live jobs have been submitted.
 
 **Session verification (2026-12-03):** Runpod MCP is now available and authenticated: `list-endpoints`
 returned no endpoints (complete list, no next page). All 27 local tests and both Dockerfile checks passed again.
@@ -26,10 +25,23 @@ Latest GitHub CI passed for commit `e53198f`
 ([run 47170965611](https://github.com/seacloud9/runpod-flux-serverless/actions/runs/47170965611)).
 The shell still has no `RUNPOD_API_KEY`, `HF_TOKEN` or `ENDPOINT_ID`; MCP provides authenticated infrastructure access.
 
-**Next steps:** follow D1 in the console to connect the private GitHub repo and create the endpoint. The initial working
-ceiling is $10 out of $100 available credit; section 0 still requires approval for resource changes. Report
-only the endpoint ID back to the agent. Never paste tokens or authorization callback URLs into chat.
-No release has been created; the first endpoint import triggers its initial build. T5 remains optional.
+**Live deployment blocked on build logs (2026-12-03):** user created endpoint `pxrm4gh7hb49kc`
+(`runpod-flux-serverless`) through GitHub import. Initial build
+`7cfcb82e-0585-4c40-82a2-084d5e378b1c` for commit `77d287e` FAILED at 18:31:12 UTC.
+The build read reports only `docker buildx build` returning exit status 1, with no failing step.
+The MCP tools have no build-log reader and the shell has no API key; user was asked for the error excerpt
+from the endpoint's Builds tab. Do not guess the cause or submit jobs before a successful build.
+User explicitly approved updating CUDA minimum to 12.8, disk to 20 GB, max workers to 1,
+and FlashBoot on; fresh endpoint read confirms all four, with active/min workers still 0.
+GPU selection remains the user's `ADA_48_PRO` pool with L40, L40S and RTX 6000 Ada excluded
+(the catalog's remaining type is PRO 6000 Blackwell MIG 48GB). Catalog serverless rate: $1.89/worker-hour.
+The user requested the full live tests within the existing 30-job/$10 limits. No jobs submitted yet.
+
+**Next steps:** obtain the build error excerpt, fix the failing step, run local checks, push and create
+one GitHub release for the finished fix to trigger a rebuild. After a successful build, continue D3–D4 on
+the existing endpoint. The initial working ceiling is $10 out of $100 available credit; section 0 still
+requires approval for additional resource changes. Never paste tokens or authorization callback URLs into chat.
+No release has been created. T5 remains optional.
 
 ---
 
@@ -50,7 +62,7 @@ Defaults are conservative. Do not go beyond them unless the user changes this se
 Budget context (user, 2026-12-03): **$100 available credit; conserve it and avoid using the full balance.**
 Agent working ceiling for the first deployment and live tests: **$10**; pause before raising it. This is a
 conservative limit selected by the agent, not a user request to spend $10. Resource-creation/change approvals
-above still apply. Endpoint ID once created: `__________`.
+above still apply. Existing endpoint ID: `pxrm4gh7hb49kc`.
 
 ## 1. Session setup (every session)
 
@@ -229,3 +241,5 @@ execution timeout 600 s.
 | 2026-12-03 | Hugging Face secret | Confirmed by user | Read token created and Runpod `hf_token` saved; actual model access remains untested |
 | 2026-12-03 | Runpod MCP OAuth | ✅ authenticated | Added hosted `runpod` connection; CLI reports successful login and enabled OAuth; tools not yet exposed to current conversation |
 | 2026-12-03 | Session verification | ✅ MCP access and local checks | MCP lists 0 endpoints; 27 tests and both Dockerfile checks passed; latest CI run 47170965611 passed; 0 live jobs submitted; D1 console creation remains next |
+| 2026-12-03 | D1/D2: initial deployment | Build in progress | User created `pxrm4gh7hb49kc`; approved CUDA 12.8+, disk 20 GB, max 1, FlashBoot on; verified by read-back; min 0; first build `7cfcb82e-0585-4c40-82a2-084d5e378b1c` BUILDING; local 27 tests and Dockerfile checks passed again |
+| 2026-12-03 | D2: build failure | Waiting for build log excerpt | Build FAILED at 18:31:12 UTC; generic Docker exit 1 only; user asked for failing step from Builds tab; health shows 0 jobs and 0 workers; no live test results yet |
