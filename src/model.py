@@ -95,6 +95,12 @@ def resolve_model_source() -> ModelSource:
         return ModelSource(str(snapshot), "runpod-cache", model_id, revision)
 
     root = Path(cache_root)
+    # The Runpod SDK uses the same check: this variable is only set on a deployed worker.
+    deployed = bool(_env("RUNPOD_WEBHOOK_GET_JOB"))
+    if not deployed and not root.exists():
+        # Local runs and CI have no Runpod cache; that's expected, not a problem.
+        log.info("No Runpod model cache at %s (not running on Runpod); using the Hugging Face Hub", cache_root)
+        return ModelSource(model_id, "hub", model_id, revision)
     try:
         folders = sorted(islice((p.name for p in root.glob("models--*") if p.is_dir()), 20))
     except OSError:

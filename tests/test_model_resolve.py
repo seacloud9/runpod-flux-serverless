@@ -92,6 +92,7 @@ def test_bad_model_path_fails_loudly(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("token", ["", "test-token-value-do-not-log"])
 def test_cache_miss_diagnostics(tmp_path, monkeypatch, caplog, token):
+    monkeypatch.delenv("RUNPOD_WEBHOOK_GET_JOB", raising=False)
     monkeypatch.setenv("RUNPOD_HF_CACHE_ROOT", str(tmp_path))
     monkeypatch.setenv("HF_TOKEN", token)
     for i in range(25):
@@ -154,3 +155,22 @@ def test_dtype_defaults_and_validation(monkeypatch):
     monkeypatch.setenv("TORCH_DTYPE", "float8")
     with pytest.raises(RuntimeError, match=r"TORCH_DTYPE='float8' is not one of"):
         pick_device_and_dtype()
+
+
+def test_no_cache_off_runpod_is_not_a_warning(tmp_path, monkeypatch, caplog):
+    # Local runs and CI: no Runpod cache and no Runpod worker env, so no warning noise.
+    monkeypatch.delenv("RUNPOD_WEBHOOK_GET_JOB", raising=False)
+    monkeypatch.setenv("RUNPOD_HF_CACHE_ROOT", str(tmp_path / "absent"))
+    caplog.set_level("INFO")
+    assert resolve_model_source().kind == "hub"
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]
+    assert "not running on Runpod" in caplog.text
+
+
+def test_no_cache_on_runpod_warns(tmp_path, monkeypatch, caplog):
+    # On a deployed worker a missing cache root means the endpoint's Model setting is missing.
+    monkeypatch.setenv("RUNPOD_WEBHOOK_GET_JOB", "https://api.runpod.ai/v2/example/job-take/$ID")
+    monkeypatch.setenv("RUNPOD_HF_CACHE_ROOT", str(tmp_path / "absent"))
+    assert resolve_model_source().kind == "hub"
+    record = next(r for r in caplog.records if "Runpod cache miss" in r.message)
+    assert record.levelname == "WARNING" and "root_exists=False" in record.message
