@@ -5,11 +5,18 @@ Kept free of torch/diffusers imports so it can be unit-tested instantly.
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass
 from typing import Any
 
 MAX_SEED = 2**32 - 1
+MAX_PROMPT_CHARS = 4000
 OUTPUT_FORMATS = ("png", "jpeg", "webp")
+# width * height * num_images. Allows four 1024x1024 images or one 2048x2048 image.
+# Larger requests risk the 600 s execution timeout (four 1024x1024 images took
+# 70 s on the verified GPU, and attention cost grows faster than pixel count) and
+# base64 responses beyond the SDK's 20 MB advisory limit.
+MAX_TOTAL_PIXELS = 4 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -64,8 +71,8 @@ def parse_input(
     prompt = raw.get("prompt")
     if not isinstance(prompt, str) or not prompt.strip():
         errors.append("prompt is required and must be a non-empty string")
-    elif len(prompt) > 4000:
-        errors.append("prompt must be at most 4000 characters")
+    elif len(prompt) > MAX_PROMPT_CHARS:
+        errors.append(f"prompt must be at most {MAX_PROMPT_CHARS} characters")
 
     values: dict[str, Any] = {}
     for name, (types, lo, hi) in _NUMERIC_FIELDS.items():
@@ -76,6 +83,9 @@ def parse_input(
         if isinstance(value, bool) or not isinstance(value, types):
             kind = "a number" if float in types else "an integer"
             errors.append(f"{name} must be {kind}")
+            continue
+        if isinstance(value, float) and not math.isfinite(value):
+            errors.append(f"{name} must be a finite number")
             continue
         if name in ("width", "height") and min_side is not None:
             lo = min_side
@@ -88,6 +98,16 @@ def parse_input(
         if side in values and values[side] % 16 != 0:
             errors.append(f"{side} must be a multiple of 16")
 
+    budget_fields = ("width", "height", "num_images")
+    width, height, count = (values.get(f, getattr(GenerationParams, f)) for f in budget_fields)
+    # Skip when one of them was invalid: its default would make the message misleading.
+    budget_known = all(f in values or f not in raw for f in budget_fields)
+    if budget_known and width * height * count > MAX_TOTAL_PIXELS:
+        errors.append(
+            f"width x height x num_images must be at most {MAX_TOTAL_PIXELS} pixels "
+            f"(got {width}x{height}x{count}); lower the size or the image count"
+        )
+
     if "output_format" in raw:
         fmt = raw["output_format"]
         if not isinstance(fmt, str) or fmt.lower() not in OUTPUT_FORMATS:
@@ -98,3 +118,20 @@ def parse_input(
     if errors:
         return None, errors
     return GenerationParams(prompt=prompt.strip(), **values), []
+
+
+def describe_limits(*, min_side: int | None = None) -> dict[str, Any]:
+    """Bounds and defaults for each field, for clients that build a form (scripts/ui.py)."""
+    defaults = {name: f.default for name, f in GenerationParams.__dataclass_fields__.items() if name != "prompt"}
+    fields: dict[str, Any] = {}
+    for name, (types, lo, hi) in _NUMERIC_FIELDS.items():
+        if name in ("width", "height") and min_side is not None:
+            lo = min_side
+        fields[name] = {"min": lo, "max": hi, "integer": float not in types, "default": defaults[name]}
+    fields["output_format"] = {"choices": list(OUTPUT_FORMATS), "default": defaults["output_format"]}
+    return {
+        "fields": fields,
+        "max_prompt_chars": MAX_PROMPT_CHARS,
+        "max_total_pixels": MAX_TOTAL_PIXELS,
+        "side_multiple": 16,
+    }
