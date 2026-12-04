@@ -1,0 +1,58 @@
+{
+ "date": "2026-12-03",
+ "what": "Live check of release v0.2.1 after the Runpod GitHub-integration build",
+ "endpoint_id": "pxrm4gh7hb49kc",
+ "release": "v0.2.1",
+ "commit": "f3ae969",
+ "release_published_utc": "2026-12-04T02:07:16Z",
+ "build_observed": "Health reads: a worker initializing at 02:17:37Z and ready at 02:21:00Z, about 10.5 min after the release. Build ID not read (this key can't read builds).",
+ "jobs_submitted": 1,
+ "jobs": [
+  {
+   "check": "seed-42 cabin: response must report worker_version 0.2.1 and match the earlier releases byte for byte",
+   "job_id": "ed022fa3-a0b1-4f7c-94d2-202ec6a7bf95-u1",
+   "submitted_utc": "2026-12-04T02:21:00Z",
+   "status": "COMPLETED",
+   "worker_id": "szasrd0xyizds2",
+   "delay_ms": 34694,
+   "execution_ms": 17921,
+   "request": {
+    "prompt": "A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic",
+    "width": 1024,
+    "height": 1024,
+    "num_inference_steps": 28,
+    "guidance_scale": 3.5,
+    "num_images": 1,
+    "output_format": "png",
+    "seed": 42
+   },
+   "worker_version": "0.2.1",
+   "seeds": [
+    42
+   ],
+   "image_sha256": [
+    "cce6c843c099dd51a996e855cea4ae6a677bcddb7b92531a56ead7beba671ab2"
+   ],
+   "matches_v0.1.0_and_v0.2.0": true,
+   "inference_s": 17.431,
+   "model": {
+    "cpu_offload": false,
+    "device": "cuda",
+    "dtype": "bfloat16",
+    "id": "black-forest-labs/FLUX.1-dev",
+    "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+    "source": "runpod-cache"
+   }
+  }
+ ],
+ "checks": {
+  "new_build_live": "PASS: worker_version 0.2.1 in the response (the field is new in v0.2.1, so the job could not have been served by an older build)",
+  "same_seed_same_bytes_across_releases": "PASS: SHA-256 cce6c843c099... equals the v0.1.0 and v0.2.0 runs",
+  "model_source": "PASS: runpod-cache, cuda, bfloat16, cpu_offload=false, revision 45d95c497444"
+ },
+ "cold_start_note": "Queue delay 34.7 s while the new worker started (image pull + model load from cache); not a controlled cold-start benchmark.",
+ "execution_seconds_total": 17.921,
+ "execution_only_cost_usd": 0.0094,
+ "cost_note": "execution time x $1.89/h catalog rate; worker start-up and idle time excluded; not an invoice",
+ "jobs_used_total": "19 of 30 (8 verification + 6 UI demo + 4 v0.2.0 check + 1 here)"
+}

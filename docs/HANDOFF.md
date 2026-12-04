@@ -8,8 +8,8 @@ order**, how to know each task is done, and when to stop and ask the user.
 documentation, submitted for the Runpod take-home. Work started 2026-12-03 and the assignment allows 3 days.
 
 **Where things stand (2026-12-03):** the deployed endpoint works with real FLUX.1-dev.
-Endpoint `pxrm4gh7hb49kc` (`runpod-flux-serverless`) now runs release v0.2.0 (`c637bf4`), built and verified live
-the same day (progress log). Release v0.1.0 was image commit `c4d33ce`, Runpod build
+Endpoint `pxrm4gh7hb49kc` (`runpod-flux-serverless`) now runs release v0.2.1 (`f3ae969`), built and verified live
+the same day (progress log); responses report `worker_version`. Release v0.1.0 was image commit `c4d33ce`, Runpod build
 `a0eeaea1-8373-48bd-aa4e-d92293738fd7` COMPLETED. The initial build failed on
 Debian cryptography metadata; the Dockerfile venv fix passed 27 tests, both Dockerfile checks,
 GitHub CI, and the real managed build.
@@ -34,7 +34,7 @@ unhealthy entries whose system logs show stopped/removed containers. Verify agai
 worker records healthy or no workers running. No pods, templates, or volumes were created by this session.
 The live catalog rate is $1.89/hour; warm execution-only estimate $0.009335/image, excluding startup/idle.
 Billing returned no posted records, so total actual spend is not yet established. Keep the initial
-$10 ceiling and 30-job limit; 12 job submissions remain (18 used: 8 verification + 6 UI demo + 4 v0.2.0 check). Peak VRAM and clean cold start are unmeasured.
+$10 ceiling and 30-job limit; 11 job submissions remain (19 used: 8 verification + 6 UI demo + 4 v0.2.0 check + 1 v0.2.1 check). Peak VRAM and clean cold start are unmeasured.
 
 **Next steps:** the submission bundle (section 6) is in gitignored `submission/` (zip + `NOTES.md`); the user is
 inviting the reviewer on GitHub.
@@ -220,6 +220,28 @@ execution timeout 600 s.
 
 ---
 
+## 6a. After submission: cleanup plan
+
+Agreed with the user on 2026-12-03: keep everything until the reviewers are finished (they may want a live demo),
+then clean up. Until then the endpoint sits at **Active 0 / Max 1**, so it costs nothing while idle. Don't start
+cleanup until the user says the review is done. Every deletion below needs the user's go-ahead at that time.
+
+| # | Owner | Step | How | Done when |
+|---|---|---|---|---|
+| C1 | Agent | Confirm nothing is running | `GET /v2/pxrm4gh7hb49kc/health` | 0 in queue, 0 in progress, 0 running |
+| C2 | User | Record the final spend | Runpod console → Billing (the agent can read it if the Runpod MCP is signed in) | Total added to the progress log |
+| C3 | User, or agent with approval | Delete endpoint `pxrm4gh7hb49kc` | Console → Serverless → the endpoint → Manage → Delete (or the Runpod MCP / `runpodctl`) | Endpoint gone from the list; `/health` no longer answers. This also stops builds from GitHub pushes and releases |
+| C4 | User | Delete the endpoint's template if one remains | Console → My Templates: look for one named after the endpoint | No template left from this project |
+| C5 | User | Revoke the `flux-demo` Runpod API key | Console → Settings → API Keys | A `/health` call with the old key returns `401` |
+| C6 | User | Remove the Hugging Face token | Delete the `hf_token` secret (Console → Settings → Secrets), then revoke the read token at huggingface.co → Settings → Access Tokens | Neither exists |
+| C7 | User | Remove Runpod's GitHub access if it's no longer needed | Console → Settings → Connections, and on GitHub the Runpod app under Settings → Applications | Runpod no longer lists the repo |
+| C8 | User | Close reviewer access after the decision | GitHub repo → Settings → Collaborators → remove; optionally Settings → Archive to keep the repo read-only. Don't delete it: it's the record of the work | Only the owner has access |
+| C9 | Agent | Mark the endpoint as retired in the docs | README and AGENTS.md: "The endpoint ran v0.2.1 until <date>"; results stay in `docs/results/`. Commit and push (no release) | No doc claims a live endpoint |
+| C10 | Agent | Local cleanup | Delete `.env` (after C5), `make clean`, remove `submission/` once submitted, and remove the scan images: `docker image rm zricethezav/gitleaks:latest aquasec/trivy:0.69.3 busybox:1.36` | `git status` clean, nothing secret on disk |
+
+No Pods, network volumes or other templates were created for this project, so nothing else should need removing.
+If C1–C10 turn up anything else, list it for the user instead of deleting it.
+
 ## 7. Stop and ask the user when
 
 - Anything in section 0 is marked ❌, or the approved budget would be exceeded.
@@ -257,3 +279,4 @@ execution timeout 600 s.
 | 2026-12-03 | Pre-share polish + security scan | Passed | Reviewer guide in README, CHANGELOG (Keep a Changelog/SemVer), SECURITY.md; compressed demo video in `docs/demo/`; gitleaks history+tree clean, bandit clean after http(s)-only `--local`, pip-audit: torch 2.9.1 advisories (base image) assessed as not reachable, upgrade is a follow-up; 103 tests; semantic commits |
 | 2026-12-03 | Release v0.2.0 + live check | Passed | `c637bf4` released 00:23:43Z (UTC 12-04); new workers from ~00:34Z; 4 jobs: two probes return the pixel-budget error, seed-42 PNG and 2-image seed-7 batch byte-identical to v0.1.0; execution 53.4 s ≈ $0.028; 18 of 30 jobs used; health after: 0 queued/running; `docs/results/2026-12-03-v0.2.0-verification.json` |
 | 2026-12-03 | Extra scans, CI hardening, submission bundle | Done | Trivy config: root user and no HEALTHCHECK (accepted, documented); zizmor: checkout `persist-credentials: false`, actions pinned to SHAs, pedantic clean; `submission/` zip + `NOTES.md` rebuilt from the final commit |
+| 2026-12-03 | No-warnings pass + release v0.2.1 | Passed | Fresh-clone run of every documented command: fixed transformers' torchvision warning (dev pin `torchvision==0.24.1`, as in the base image), the off-Runpod cache-miss WARNING (now INFO unless deployed), `make setup` rerun error, CI Node 20 deprecation (actions on Node 24 releases) and checkout's git hint; added `worker_version`; 106 tests; `f3ae969` released 02:07:16Z, job `ed022fa3-a0b1-4f7c-94d2-202ec6a7bf95-u1` reports 0.2.1, seed-42 bytes unchanged; 19 of 30 jobs used; cleanup plan agreed (section 6a) |

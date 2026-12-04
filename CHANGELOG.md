@@ -6,11 +6,15 @@ built by the Runpod endpoint and verified with a live job.
 
 ## [Unreleased]
 
-Nothing yet.
+Changes after v0.2.1 that don't touch the worker image.
+
+### Changed
+- CI sets git's default branch for `actions/checkout`, so its log carries no `git init` hint.
 
 ## [0.2.1] - 2026-12-03
 
-No warnings in the documented commands. Released for a Runpod build; the live check is recorded under *Verified*.
+No warnings in the documented commands or CI. Built by the Runpod endpoint from the GitHub release and verified live
+(see *Verified*).
 
 ### Added
 - Every successful response includes `worker_version` (from `src/version.py`), so a single job shows which release
@@ -30,6 +34,11 @@ No warnings in the documented commands. Released for a Runpod build; the live ch
 - CI pins GitHub Actions to commit SHAs and no longer leaves the job token in the checkout (`persist-credentials:
   false`), after a zizmor audit. A Trivy config scan of both Dockerfiles found only the accepted root-user and
   `HEALTHCHECK` items; see [SECURITY.md](SECURITY.md).
+
+### Verified
+- Live on the endpoint about 10 minutes after the release. One job: the seed-42 cabin reports `worker_version`
+  0.2.1 and is byte-identical to v0.1.0 and v0.2.0; `runpod-cache`, CUDA, bf16; execution 17.9 s. Evidence:
+  `docs/results/2026-12-03-v0.2.1-verification.json`.
 
 ## [0.2.0] - 2026-12-03
 

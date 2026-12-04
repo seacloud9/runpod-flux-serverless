@@ -34,10 +34,12 @@ including the real handler on a 1.3 MB test model. `make check` adds ruff and bo
 deployed endpoint needs an API key from the account that owns it; to run your own, follow
 [Deploy on Runpod](#deploy-on-runpod).
 
-The endpoint runs release `v0.2.0` (commit `c637bf4`), checked live after its Runpod build
-([Release v0.2.0 check](#release-v020-check-2026-12-03)). The earlier results below came from `v0.1.0` (`c4d33ce`);
-v0.2.0 reproduces those images byte for byte. Changes by version: [CHANGELOG.md](CHANGELOG.md).
-Later commits on `main` change only docs and CI; the files that make up the worker image are unchanged since `c637bf4`.
+The endpoint runs release `v0.2.1` (commit `f3ae969`), checked live after its Runpod build: every response reports
+`worker_version`. The earlier results below came from `v0.1.0` (`c4d33ce`); v0.2.0 and v0.2.1 reproduce those images
+byte for byte ([release checks](#release-checks-2026-12-03)). Changes by version: [CHANGELOG.md](CHANGELOG.md).
+Later commits on `main` change only docs and CI; the files that make up the worker image are unchanged since `f3ae969`.
+The endpoint scales to zero (0 active workers), so it costs nothing while idle. It stays up until the review is
+finished and is then removed with its API key and secrets ([cleanup plan](docs/HANDOFF.md#6a-after-submission-cleanup-plan)).
 
 ## API
 
@@ -265,7 +267,9 @@ with a worker starting or resuming after the idle timeout; max workers is 1, so 
 execution was 105.0 s, about **$0.055** at the $1.89/hour catalog rate (execution only). Job IDs, timings, workers and
 full hashes: [docs/results/2026-12-03-ui-demo.json](docs/results/2026-12-03-ui-demo.json).
 
-### Release v0.2.0 check, 2026-12-03
+### Release checks, 2026-12-03
+
+#### v0.2.0
 
 Release `v0.2.0` added the pixel budget and the worker fixes listed in the [changelog](CHANGELOG.md). After the GitHub
 release, Runpod built it and rolled out new workers about 10 minutes later. Four jobs checked the new image:
@@ -280,6 +284,13 @@ Every completed job reports `runpod-cache`, `cuda`, `bfloat16` and revision `45d
 first new worker; the generating worker started after the old workers were gone, so it also runs the new image (inferred
 from health reads, not probed). Total execution 53.4 s, about **$0.028** at the catalog rate. Details:
 [docs/results/2026-12-03-v0.2.0-verification.json](docs/results/2026-12-03-v0.2.0-verification.json).
+
+#### v0.2.1
+
+Release `v0.2.1` added `worker_version` to every response and removed the warnings from local runs and CI. One job
+checked it: `ed022fa3…-u1`, the seed-42 cabin, reported `worker_version: "0.2.1"` (a field older builds don't have)
+and the same SHA-256 `cce6c843c099…` as v0.1.0 and v0.2.0. Execution 17.9 s; the 34.7 s queue delay was the new
+worker starting. Details: [docs/results/2026-12-03-v0.2.1-verification.json](docs/results/2026-12-03-v0.2.1-verification.json).
 
 ## Run locally
 
