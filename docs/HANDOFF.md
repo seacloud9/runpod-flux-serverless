@@ -33,7 +33,7 @@ unhealthy entries whose system logs show stopped/removed containers. Verify agai
 worker records healthy or no workers running. No pods, templates, or volumes were created by this session.
 The live catalog rate is $1.89/hour; warm execution-only estimate $0.009335/image, excluding startup/idle.
 Billing returned no posted records, so total actual spend is not yet established. Keep the initial
-$10 ceiling and 30-job limit; 22 job submissions remain. Peak VRAM and clean cold start are unmeasured.
+$10 ceiling and 30-job limit; 16 job submissions remain (14 used: 8 verification + 6 UI demo). Peak VRAM and clean cold start are unmeasured.
 
 **Next steps:** review the saved results and prepare section 6's submission bundle when requested.
 Do not repeat live tests without a new reason. Keep the endpoint for now; deletion requires user approval.
@@ -249,3 +249,6 @@ execution timeout 600 s.
 | 2026-12-03 | Disable fallback downloads | Saved and read-back verified | User requested no downloads; set ALLOW_DOWNLOAD=0 with HF_TOKEN reference preserved; endpoint version 5; managed cache still needs console Model configuration; CLI absent and API key missing |
 
 | 2026-12-03 | D3–D4, R1–R3: live verification | Passed | 8 jobs, 7 completed and 1 expected validation failure; 10 images; cached CUDA/bf16 generation, three repeats, identical seeds, recovery, four-image batch and WebP passed; README results and 3 previews added; min workers 0; see docs/results/2026-12-03-live-verification.json |
+| 2026-12-03 | Review: API usage, tests, lint, UI | Local only, uncommitted | Checked handler/SDK usage against Runpod docs and SDK 2.4.1 source; added pixel budget (≤4,194,304 px per request), finite-number check, `TORCH_DTYPE` validation, `zip(strict=True)`; client retries + `--job-id` resume + `--quality`; browser UI (`make ui` / `make ui-local`); ruff in `make check` and CI; 87 tests pass; local UI video recorded. Worker changes not yet built on Runpod; 0 live jobs sent |
+| 2026-12-03 | Live UI demo (user approved, user-provided key in gitignored `.env`) | Passed | 6 jobs on image `c4d33ce`: 5 completed, 1 intended worker-validation FAILED (`fc82c751-7699-4e0a-994c-ff818024850b-u2`), plus 1 pixel-budget request refused locally; seed-42 SHA-256 identical to the first session across workers; execution 105.0 s ≈ $0.055; health after: 0 queued/in progress/running; evidence `docs/results/2026-12-03-ui-demo.json`; video `outputs/video/flux-live-demo.mp4` (gitignored); 14 of 30 jobs used |
+| 2026-12-03 | Pre-share polish + security scan | Passed | Reviewer guide in README, CHANGELOG (Keep a Changelog/SemVer), SECURITY.md; compressed demo video in `docs/demo/`; gitleaks history+tree clean, bandit clean after http(s)-only `--local`, pip-audit: torch 2.9.1 advisories (base image) assessed as not reachable, upgrade is a follow-up; 103 tests; semantic commits |

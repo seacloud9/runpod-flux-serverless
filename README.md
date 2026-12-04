@@ -8,6 +8,7 @@ A queue-based Runpod Serverless worker that turns a text prompt into an image us
 - **`src/handler.py`**: the Serverless handler. It validates the request, runs `FluxPipeline`, and returns base64 images.
 - **`Dockerfile`**: a worker image containing the handler and dependencies. Runpod's model cache provides the weights; the built image size was not measured.
 - **`Dockerfile.baked`**: an optional variant with the 34 GB of weights inside the image.
+- **`scripts/ui.py`**: a browser UI for trying the endpoint without curl (see [Browser UI](#browser-ui)).
 - **Local dev loop**: runs on a Mac with no GPU, using a 1.3 MB test checkpoint.
 
 ```
@@ -16,6 +17,26 @@ client ──POST /run──▶ Runpod queue ──▶ worker (this image)
                                          │  FluxPipeline  ◀── /runpod-volume/huggingface-cache  (endpoint "Model" setting)
 client ◀─GET /status── {"images":[{"image":"<base64 PNG>","seed":42}], ...}
 ```
+
+## For reviewers
+
+| Assignment item | Where to look |
+|---|---|
+| `handler.py` serving the model | [src/handler.py](src/handler.py): validation in [src/schema.py](src/schema.py), weight lookup and loading in [src/model.py](src/model.py) |
+| Docker image | [Dockerfile](Dockerfile) (slim; weights from Runpod's model cache) and [Dockerfile.baked](Dockerfile.baked) (weights inside) |
+| Deployed endpoint, text in → image out | [Results](#results): GPU, timings, cost, job IDs in [docs/results/](docs/results/) |
+| Demonstration | 2-minute recording of the live endpoint, covering edge cases: [docs/demo/flux-live-demo.mp4](docs/demo/flux-live-demo.mp4); written up in [Live UI demo](#live-ui-demo-edge-cases-2026-12-03) |
+| Code and configuration used | [Deploy on Runpod](#deploy-on-runpod) (endpoint settings), [Configuration](#configuration) (environment variables) |
+| Design choices and trade-offs | [Design notes](#design-notes), [Troubleshooting](#troubleshooting), [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md) |
+
+To check the code without a GPU or an account: `make setup && make test` runs 103 tests in about 6 seconds,
+including the real handler on a 1.3 MB test model. `make check` adds ruff and both Dockerfile lints. Calling the
+deployed endpoint needs an API key from the account that owns it; to run your own, follow
+[Deploy on Runpod](#deploy-on-runpod).
+
+The deployed image is release `v0.1.0` (commit `c4d33ce`), and every live result in this README came from it.
+Later changes on `main` (see [CHANGELOG.md](CHANGELOG.md)) pass the same local tests but have not been built on
+Runpod yet.
 
 ## API
 
@@ -33,7 +54,9 @@ client ◀─GET /status── {"images":[{"image":"<base64 PNG>","seed":42}], .
 | `output_format` | string | `png` | `png`, `jpeg`, `webp` |
 | `quality` | int | 90 | 1–100 (jpeg/webp) |
 
-Unknown fields and out-of-range values fail the job with a message listing every problem.
+One more limit: `width × height × num_images` must be at most 4,194,304 pixels, which allows four 1024×1024 images
+or one 2048×2048 image. Four 1024×1024 images took 70 s on the verified GPU, and attention cost grows faster than
+pixel count, so larger batches risk the 600 s execution timeout and very large base64 responses.
 
 **Response** (`output`):
 
@@ -42,10 +65,21 @@ Unknown fields and out-of-range values fail the job with a message listing every
   "images": [{"image": "<base64>", "seed": 42}],
   "mime_type": "image/png",
   "parameters": {"prompt": "...", "width": 1024, "height": 1024, "num_inference_steps": 28, "...": "..."},
-  "model": {"id": "black-forest-labs/FLUX.1-dev", "source": "runpod-cache", "device": "cuda", "dtype": "bfloat16"},
-  "timings": {"inference_s": 12.4}
+  "model": {"id": "black-forest-labs/FLUX.1-dev", "revision": "main", "source": "runpod-cache",
+            "device": "cuda", "dtype": "bfloat16", "cpu_offload": false},
+  "timings": {"inference_s": 16.9}
 }
 ```
+
+**Errors.** Unknown fields and invalid values fail the job with one message that lists every problem:
+
+```json
+{"id": "<job-id>", "status": "FAILED", "error": "Invalid input: unknown input field(s): steps; width must be a multiple of 16"}
+```
+
+The worker keeps serving after a validation failure. Any other exception also ends the job as `FAILED`; the Runpod
+SDK then puts a JSON string with `error_type`, `error_message` and the traceback in `error`. A GPU out-of-memory
+error returns a readable message and asks Runpod to replace the worker (`refresh_worker`).
 
 ## Deploy on Runpod
 
@@ -100,12 +134,46 @@ curl -s "https://api.runpod.ai/v2/$ENDPOINT_ID/status/<job-id>" -H "Authorizatio
   | jq -r '.output.images[0].image' | base64 --decode > cabin.png
 ```
 
+Runpod keeps a `/run` job's result available from `/status` for 30 minutes after it completes.
+
 Or use the bundled client, which submits, polls, and saves images and metadata to `outputs/runpod/`:
 
 ```bash
 make invoke ENDPOINT_ID=$ENDPOINT_ID PROMPT="A cozy cabin in a snowy pine forest at dusk"
 # or: .venv/bin/python scripts/client.py --endpoint-id $ENDPOINT_ID "your prompt" --seed 42 --steps 28
+
+# If the client gives up waiting, the job keeps running. Resume it instead of submitting again:
+.venv/bin/python scripts/client.py --endpoint-id $ENDPOINT_ID --job-id <job-id>
 ```
+
+While polling, the client retries rate limits (`429`), server errors and network errors. It retries a submission
+only on `429`: after a `5xx` the job may already exist, and a retry could run it twice. The `make` targets also read
+`RUNPOD_API_KEY` and `ENDPOINT_ID` from a gitignored `.env` file (see `.env.example`).
+
+### Browser UI
+
+```bash
+make ui ENDPOINT_ID=$ENDPOINT_ID    # then open http://127.0.0.1:7860
+```
+
+One page with the prompt, size presets, steps, guidance, seed, image count and output format. While a job waits it
+shows the status (`IN_QUEUE`, `IN_PROGRESS`, …) and elapsed time; when the job finishes it shows the images with
+their seeds, the queue delay, execution and inference times, the model source, and where the files were saved
+(`outputs/ui/`). It also shows the exact request body and an equivalent `curl` command, and can cancel a queued job.
+
+For checking behavior, not just trying prompts:
+- Each image shows its **SHA-256**, and the **session log** lists every request with status, seeds, hashes, queue
+  delay, execution and inference time, and worker ID. A repeated hash is marked (`= #1`), which makes same-seed
+  reproducibility visible.
+- The request JSON is **editable**. Tick *Skip the local schema check* to send invalid input straight to the worker
+  and see its own validation. A cost guard still refuses anything above the pixel budget, because an older deployed
+  worker might not enforce it.
+
+`scripts/ui.py` is a small standard-library server bound to `127.0.0.1`. It forwards `/run`, `/status` and `/cancel`
+to the endpoint, and `RUNPOD_API_KEY` stays in that process: the page never receives it. Each request is checked
+with the worker's own schema first, so an invalid request doesn't spend a job. It also refuses requests from other
+sites and other host names. To try it without a GPU, run `make serve` in one terminal and `make ui-local` in another;
+the tiny test model returns noise images.
 
 Benchmark sequential calls (first labeled `cold/first`, then `warm`; the labels do not prove worker temperature):
 
@@ -170,6 +238,31 @@ See [pricing evidence](docs/results/2026-12-03-pricing.json). Active/min workers
 no test jobs remain queued or in progress. The health read reports zero unhealthy workers, while the
 worker-list read retains two older unhealthy entries whose system logs show container stops/removals.
 
+### Live UI demo: edge cases, 2026-12-03
+
+A second session drove the [browser UI](#browser-ui) against the same endpoint and image (`c4d33ce`), recorded with
+Playwright. Six jobs were sent: five completed and one failed as intended; a seventh request was refused before
+submission. Every completed job reports `runpod-cache`, `cuda`, `bfloat16`, revision `45d95c497444`.
+
+![Browser UI showing a 1024×768 WebP result with timings and model metadata](docs/images/ui-result.webp)
+
+![Session log: seven requests with status, seeds, SHA-256, timings and worker IDs](docs/images/ui-session-log.webp)
+
+| # | Edge case | Result |
+|---|---|---|
+| 1–2 | Same request and seed twice | Byte-identical PNGs, SHA-256 `cce6c843c099…`. It is also identical to the seed-42 PNG from the first verification session, which ran on a different worker (`8lpzv0hg3l1lab`, today `aezvt8bcp71fdk`). |
+| 3 | `num_images: 2` from seed 7 | Two distinct 1024×1024 images, seeds 7 and 8; execution 36.4 s |
+| 4 | 1024×768, `output_format: "webp"` | Decodes as a 1024×768 WebP |
+| 5 | Four 2048×2048 images | Refused by the UI with the worker's schema (pixel budget); no job created |
+| 6 | Raw JSON `{"width": 1000, "steps": 20}`, local check skipped | Worker returned `FAILED` in 0.55 s listing both problems (unknown field, width not a multiple of 16) |
+| 7 | Valid job right after #6 | Completed on the same worker as #6 |
+
+Warm execution times were 14.6–18.2 s per image, matching the first session. Queue delays ranged from 0.7 s to
+21.1 s. The 17–21 s delays (job #1, and job #3, which ran on a second worker `ardx5myma962iz`) are consistent
+with a worker starting or resuming after the idle timeout; max workers is 1, so jobs never ran in parallel. Total
+execution was 105.0 s, about **$0.055** at the $1.89/hour catalog rate (execution only). Job IDs, timings, workers and
+full hashes: [docs/results/2026-12-03-ui-demo.json](docs/results/2026-12-03-ui-demo.json).
+
 ## Run locally
 
 You need [uv](https://docs.astral.sh/uv/) and `make`. No GPU, Docker or Hugging Face token required.
@@ -179,7 +272,14 @@ make setup    # Python 3.12 venv with the same pinned dependencies as the image
 make test     # unit tests, plus the real handler against the tiny model
 make serve    # Runpod's local API server on :8000 (/run, /runsync, /status, docs at /docs)
 make smoke    # in a second terminal: send a job to it, image lands in outputs/local/
+make ui-local # or open the browser UI against it on http://127.0.0.1:7860
+make check    # py_compile, ruff (rules in ruff.toml) and a lint of both Dockerfiles; CI runs the same
 ```
+
+The tests cover input validation (bounds, types, the pixel budget), weight lookup in the cache layout, the handler
+on the tiny model, and the handler run through the Runpod SDK's own job runner. That last group checks how the SDK
+turns an `error` return into a `FAILED` job and `refresh_worker` into a worker restart. The client and UI are tested
+against a fake Runpod API on localhost: retries, resuming a job, saving files, and keeping the API key out of the page.
 
 Locally the worker loads [`hf-internal-testing/tiny-flux-pipe`](https://huggingface.co/hf-internal-testing/tiny-flux-pipe),
 which runs the same `FluxPipeline` code with tiny random weights. Locally you test the handler, the request and
@@ -195,7 +295,7 @@ response format, seeding and encoding. Its images are noise, not real FLUX outpu
 | `HF_TOKEN` | *(unset)* | Needed for gated repos, both for the cache and for the download fallback |
 | `ALLOW_DOWNLOAD` | `1` | `0` = fail fast if the weights aren't cached or baked in |
 | `ENABLE_CPU_OFFLOAD` | `0` | `1` = fit on 24 GB GPUs (slower) |
-| `DEVICE`, `TORCH_DTYPE` | auto | Override `cuda`/`mps`/`cpu` and `bfloat16`/`float32` |
+| `DEVICE`, `TORCH_DTYPE` | auto | Override `cuda`/`mps`/`cpu`, and `bfloat16`/`float16`/`float32` (other values fail at startup) |
 | `RUNPOD_HF_CACHE_ROOT` | `/runpod-volume/huggingface-cache/hub` | Where Runpod's model cache appears |
 | `MIN_IMAGE_SIDE` | 256 | Lower bound on width/height (the local tiny model uses 32) |
 
@@ -218,13 +318,17 @@ never guesses between snapshots) → download from Hugging Face into `HF_HOME`.
   the same GPU type and versions. The response always reports the seed used.
 - **Failures.** Bad input fails the job with a clear message, and the worker keeps serving. A GPU out-of-memory
   error fails the job and recycles the worker (`refresh_worker`).
+- **Model loaded before the worker takes jobs.** `get_model()` runs before `runpod.serverless.start`, as Runpod's
+  handler docs recommend, so every job finds FLUX already in GPU memory. The trade-off: if loading fails (for example
+  a cache miss with `ALLOW_DOWNLOAD=0`), the process exits before it takes a job. Runpod restarts the worker and the
+  job stays `IN_QUEUE`; the reason is in the worker logs, not in the job.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
 | Image build fails | Dependency installation or Dockerfile error | Read the endpoint's Builds tab, fix the reported error, run checks, then push and publish a new GitHub release. The worker installs dependencies into `/opt/venv`, inheriting the base image's CUDA torch; this avoids pip uninstall errors for Debian-owned packages such as `cryptography`. |
-| Job stays `IN_QUEUE` | Cache miss downloading the whole model repo (about 58 GB), or no eligible GPU available | Keep polling the existing job ID. Check cache progress and GPU availability before requesting a configuration change. |
+| Job stays `IN_QUEUE` | Cache miss downloading the whole model repo (about 58 GB), or no eligible GPU available | Keep polling the existing job ID (`scripts/client.py --job-id <id>`). Check cache progress and GPU availability before requesting a configuration change. |
 | Worker repeatedly crashes | Model loading, dependency or configuration failure | Read worker logs and fix the first startup exception; confirm the model setting, token, GPU memory and CUDA compatibility. |
 | Hugging Face `401` / `403` | Missing/invalid token, missing gated-repo permission or unaccepted license | Accept the FLUX.1-dev license, grant the token read access to this gated repo, and check that the Runpod `hf_token` secret is referenced by `HF_TOKEN`. Never print its value. |
 | CUDA out of memory | Too little VRAM for weights or the request | Use the planned 48 GB GPU and reduce size or image count; obtain approval before switching GPUs or enabling CPU offload. OOM responses request worker recycling. |
@@ -237,9 +341,14 @@ never guesses between snapshots) → download from Hugging Face into `HF_HOME`.
 src/handler.py           Runpod entrypoint: validate → generate → encode
 src/model.py             find weights (path / Runpod cache / Hub), load FluxPipeline once
 src/schema.py            input validation (no torch import, fast to test)
-scripts/client.py        submit + poll + save images (local server or Runpod endpoint)
+scripts/client.py        submit + poll + save images (local server or Runpod endpoint), resume, benchmark
+scripts/ui.py, ui.html   browser UI: local proxy that keeps the API key server-side
 scripts/download_model.py  used by Dockerfile.baked
-tests/                   schema, weight-location and tiny-model handler tests
+tests/                   schema, weight lookup, tiny-model handler, SDK contract, client and UI tests
+ruff.toml                lint rules (make lint / make check / CI)
+docs/results/             live job evidence (job IDs, timings, hashes); docs/demo/ the recorded demo
+CHANGELOG.md, SECURITY.md  changes by version; secrets handling and the pre-share security scan
+.env.example             RUNPOD_API_KEY and ENDPOINT_ID for the make targets (copy to .env, gitignored)
 Dockerfile               slim worker image (default)
 Dockerfile.baked         optional: weights baked in
 test_input.json          sample request (the Runpod SDK uses it for local runs)

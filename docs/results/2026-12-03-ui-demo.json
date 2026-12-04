@@ -1,0 +1,231 @@
+{
+  "date": "2026-12-03",
+  "what": "Live browser-UI walkthrough (scripts/ui.py) against the deployed endpoint, recorded with Playwright",
+  "endpoint_id": "pxrm4gh7hb49kc",
+  "worker_image_commit": "c4d33ce (unchanged; post-c4d33ce worker changes are not deployed)",
+  "jobs_submitted": 6,
+  "completed": 5,
+  "failed_as_intended": 1,
+  "refused_before_submission": 1,
+  "checks": {
+    "real_flux_output": "PASS: 5 images visually inspected; each matches its prompt",
+    "same_seed_same_bytes": "PASS: both seed-42 PNGs SHA-256 cce6c843c099dd51a996e855cea4ae6a677bcddb7b92531a56ead7beba671ab2, identical to the earlier verification run on worker 8lpzv0hg3l1lab (docs/results/2026-12-03-live-verification.json); today's ran on aezvt8bcp71fdk",
+    "batch_seeds": "PASS: num_images=2 from seed 7 returned seeds [7, 8], two distinct 1024x1024 PNGs",
+    "non_square_webp": "PASS: 1024x768 decoded as WEBP",
+    "pixel_budget_refused_locally": "PASS: 2048x2048x4 refused by the UI, no job created",
+    "worker_validation_and_recovery": "PASS: invalid job FAILED in 0.545 s on aezvt8bcp71fdk listing both problems; next valid job completed on the same worker",
+    "model_source": "PASS: every completed job reports runpod-cache, cuda, bfloat16, cpu_offload=false, revision 45d95c497444"
+  },
+  "execution_seconds_total": 105.049,
+  "execution_only_cost_usd": 0.0552,
+  "cost_note": "execution time x $1.89/h catalog rate; worker start-up and idle time excluded; not an invoice",
+  "health_after": {
+    "inQueue": 0,
+    "inProgress": 0,
+    "running": 0,
+    "unhealthy": 0
+  },
+  "gpu_type_of_workers": "not read in this session (Runpod MCP not connected); same endpoint GPU pool as the earlier run",
+  "jobs": [
+    {
+      "step": "1",
+      "check": "first request of the session, Cabin prompt, seed 42",
+      "job_id": "d35a882d-36fe-4d64-921b-2b850ecb748e-u2",
+      "status": "COMPLETED",
+      "worker_id": "aezvt8bcp71fdk",
+      "delay_ms": 21101,
+      "execution_ms": 18234,
+      "inference_s": 17.855,
+      "request": {
+        "width": 1024,
+        "height": 1024,
+        "num_inference_steps": 28,
+        "guidance_scale": 3.5,
+        "num_images": 1,
+        "output_format": "png",
+        "prompt": "A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic"
+      },
+      "seeds": [
+        42
+      ],
+      "mime_type": "image/png",
+      "image_sha256": [
+        "cce6c843c099dd51a996e855cea4ae6a677bcddb7b92531a56ead7beba671ab2"
+      ],
+      "model": {
+        "cpu_offload": false,
+        "device": "cuda",
+        "dtype": "bfloat16",
+        "id": "black-forest-labs/FLUX.1-dev",
+        "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+        "source": "runpod-cache"
+      }
+    },
+    {
+      "step": "2",
+      "check": "same request and seed again (reproducibility)",
+      "job_id": "defb0d8d-b47f-4237-abaa-33d40f562ae0-u2",
+      "status": "COMPLETED",
+      "worker_id": "aezvt8bcp71fdk",
+      "delay_ms": 2372,
+      "execution_ms": 17534,
+      "inference_s": 17.148,
+      "request": {
+        "width": 1024,
+        "height": 1024,
+        "num_inference_steps": 28,
+        "guidance_scale": 3.5,
+        "num_images": 1,
+        "output_format": "png",
+        "prompt": "A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic"
+      },
+      "seeds": [
+        42
+      ],
+      "mime_type": "image/png",
+      "image_sha256": [
+        "cce6c843c099dd51a996e855cea4ae6a677bcddb7b92531a56ead7beba671ab2"
+      ],
+      "model": {
+        "cpu_offload": false,
+        "device": "cuda",
+        "dtype": "bfloat16",
+        "id": "black-forest-labs/FLUX.1-dev",
+        "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+        "source": "runpod-cache"
+      }
+    },
+    {
+      "step": "3",
+      "check": "batch: num_images=2 from seed 7",
+      "job_id": "5d81c5f3-e985-4dca-b7b4-651b89fdde1a-u2",
+      "status": "COMPLETED",
+      "worker_id": "ardx5myma962iz",
+      "delay_ms": 17072,
+      "execution_ms": 36377,
+      "inference_s": 35.666,
+      "request": {
+        "width": 1024,
+        "height": 1024,
+        "num_inference_steps": 28,
+        "guidance_scale": 3.5,
+        "num_images": 2,
+        "output_format": "png",
+        "prompt": "A red fox sitting in fresh snow beneath a pine tree, soft winter morning light, wildlife photography"
+      },
+      "seeds": [
+        7,
+        8
+      ],
+      "mime_type": "image/png",
+      "image_sha256": [
+        "d66a69affd6b33b5e44a699793e24c1b4ec0dbf3e4e310d4f564763cb65868fb",
+        "87b10a8ddaa0cad633f86524070906eda284fa18e91721838b1f4107125a6769"
+      ],
+      "model": {
+        "cpu_offload": false,
+        "device": "cuda",
+        "dtype": "bfloat16",
+        "id": "black-forest-labs/FLUX.1-dev",
+        "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+        "source": "runpod-cache"
+      }
+    },
+    {
+      "step": "4",
+      "check": "non-square 1024x768, WebP output",
+      "job_id": "4a80fdd5-1fc6-4513-b79e-345cae81344b-u2",
+      "status": "COMPLETED",
+      "worker_id": "aezvt8bcp71fdk",
+      "delay_ms": 709,
+      "execution_ms": 14589,
+      "inference_s": 14.438,
+      "request": {
+        "width": 1024,
+        "height": 768,
+        "num_inference_steps": 28,
+        "guidance_scale": 3.5,
+        "num_images": 1,
+        "output_format": "webp",
+        "prompt": "A red fox standing on a snowy ridge overlooking a pine forest at sunrise, cinematic wildlife photograph"
+      },
+      "seeds": [
+        21
+      ],
+      "mime_type": "image/webp",
+      "image_sha256": [
+        "d3233c738abb44200e62e2e846d2689252c43db4a6ccf7894749af445854bdd1"
+      ],
+      "model": {
+        "cpu_offload": false,
+        "device": "cuda",
+        "dtype": "bfloat16",
+        "id": "black-forest-labs/FLUX.1-dev",
+        "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+        "source": "runpod-cache"
+      }
+    },
+    {
+      "step": "5",
+      "check": "4 x 2048x2048 exceeds the pixel budget",
+      "job_id": null,
+      "status": "NOT_SENT",
+      "request": {
+        "width": 2048,
+        "height": 2048,
+        "num_images": 4
+      },
+      "result": "refused by scripts/ui.py using src/schema.py before submission; no job created"
+    },
+    {
+      "step": "6",
+      "check": "raw JSON with unknown field and bad width, local check skipped",
+      "job_id": "fc82c751-7699-4e0a-994c-ff818024850b-u2",
+      "status": "FAILED",
+      "worker_id": "aezvt8bcp71fdk",
+      "delay_ms": 3772,
+      "execution_ms": 545,
+      "request": {
+        "prompt": "a red fox",
+        "width": 1000,
+        "steps": 20
+      },
+      "error": "Invalid input: unknown input field(s): steps; width must be a multiple of 16",
+      "source": "GET /status after the run"
+    },
+    {
+      "step": "7",
+      "check": "valid job right after the worker-side validation failure (recovery)",
+      "job_id": "464e3ae5-c50e-4fc5-bc7b-f4d6c610170b-u1",
+      "status": "COMPLETED",
+      "worker_id": "aezvt8bcp71fdk",
+      "delay_ms": 744,
+      "execution_ms": 17770,
+      "inference_s": 17.169,
+      "request": {
+        "width": 1024,
+        "height": 1024,
+        "num_inference_steps": 28,
+        "guidance_scale": 3.5,
+        "num_images": 1,
+        "output_format": "png",
+        "prompt": "A lighthouse on a rocky coast at golden hour, crashing waves, dramatic clouds, photorealistic"
+      },
+      "seeds": [
+        3
+      ],
+      "mime_type": "image/png",
+      "image_sha256": [
+        "349a10c0978b7c7b845333eaf7375f847c7176dac17073d3bb0877465337fe53"
+      ],
+      "model": {
+        "cpu_offload": false,
+        "device": "cuda",
+        "dtype": "bfloat16",
+        "id": "black-forest-labs/FLUX.1-dev",
+        "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+        "source": "runpod-cache"
+      }
+    }
+  ]
+}

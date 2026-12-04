@@ -1,0 +1,65 @@
+# Changelog
+
+Notable changes to this worker. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+versions follow [Semantic Versioning](https://semver.org/). A version is "deployed" once a GitHub release has been
+built by the Runpod endpoint and verified with a live job.
+
+## [Unreleased]
+
+On `main`, tested locally (103 tests, `make check`), **not yet built on Runpod**. The endpoint still runs v0.1.0.
+
+### Added
+- Browser UI (`scripts/ui.py`, `make ui` / `make ui-local`): a local, standard-library proxy on `127.0.0.1` that keeps
+  `RUNPOD_API_KEY` out of the page. It shows live job status, images with SHA-256, a session log (seeds, timings,
+  worker IDs), the request JSON and an equivalent `curl` command, and cancels queued jobs. Requests are checked with
+  the worker's schema before submission. An option sends raw JSON to the worker unchecked, still subject to a cost
+  guard on the pixel budget.
+- Client: `--job-id` resumes polling an existing job; `--quality`; status polling retries rate limits (`429`),
+  5xx and network errors. Submission retries only `429`, so a job is never created twice.
+- `make` reads `RUNPOD_API_KEY` and `ENDPOINT_ID` from a gitignored `.env` (`.env.example`).
+- Lint: ruff (`ruff.toml`, including the bandit-derived `S` rules) in `make lint`, `make check` and CI.
+- Tests, 27 → 103: input bounds and the pixel budget; SDK contract tests that run the handler through the Runpod
+  SDK's own `run_job` (an `error` return becomes FAILED, `refresh_worker` becomes `stopPod`, an exception keeps
+  its type and message); OOM and seed wrap-around; client and UI against a fake Runpod API.
+- Live UI demo on v0.1.0, with evidence: `docs/results/2026-12-03-ui-demo.json`, `docs/demo/flux-live-demo.mp4`.
+
+### Changed
+- Requests are limited to `width × height × num_images ≤ 4,194,304` pixels (four 1024×1024 images or one
+  2048×2048). Before, four 2048×2048 images were accepted, a request that would likely exceed the 600 s
+  execution timeout.
+- The worker image no longer includes the developer-only client and UI scripts (`.dockerignore`).
+
+### Fixed
+- Non-finite numbers (NaN, ±Infinity) are rejected. The SDK already refuses them in JSON input; this also covers
+  direct handler calls.
+- An unsupported `TORCH_DTYPE` fails at startup with a clear message instead of an `AttributeError`.
+- Images are paired with seeds using `zip(strict=True)`, so a count mismatch fails loudly instead of mislabeling seeds.
+
+### Security
+- The client's and UI's `--local` option accepts only http(s) URLs (bandit B310), so `urlopen` never reads
+  `file://` or other schemes.
+- Pre-share scan (gitleaks, bandit, pip-audit) and an assessment of the base image's torch 2.9.1 advisories:
+  see [SECURITY.md](SECURITY.md).
+
+## [0.1.0] - 2026-12-03
+
+First deployed and verified release (commit `c4d33ce`, Runpod build `a0eeaea1-8373-48bd-aa4e-d92293738fd7`).
+
+### Added
+- Queue-based handler for FLUX.1-dev: input validation that reports every error at once, CPU-seeded generators,
+  PNG/JPEG/WebP output, and OOM handling with `refresh_worker`.
+- Weight lookup order: `MODEL_PATH`, then the Runpod model cache (exact revision match), then the Hugging Face Hub;
+  `ALLOW_DOWNLOAD=0` fails fast. Cache-miss diagnostics never log the token.
+- Slim `Dockerfile` for Runpod's GitHub integration; optional `Dockerfile.baked` with a BuildKit secret.
+- Local loop on a tiny test model; CI on GitHub Actions; sequential benchmark mode in the client.
+
+### Fixed
+- Worker dependencies install into a venv that inherits the base image's CUDA torch, avoiding a pip uninstall
+  failure on Debian-owned `cryptography` (the first managed build failed on this).
+
+### Verified
+- PRO 6000 Blackwell MIG 48 GB, CUDA, bf16, `runpod-cache`: 8 jobs; warm execution 17.6–17.9 s per 1024×1024
+  image; reproducibility, validation recovery, four-image batch and WebP checks passed.
+
+[Unreleased]: https://github.com/seacloud9/runpod-flux-serverless/compare/v0.1.0...main
+[0.1.0]: https://github.com/seacloud9/runpod-flux-serverless/releases/tag/v0.1.0

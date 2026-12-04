@@ -34,14 +34,19 @@ The assignment asks for:
 
 ```bash
 make setup     # uv venv (Python 3.12) + requirements-dev.txt
-make test      # pytest: schema, weight resolution, real handler on the tiny model (~5 s)
-make check     # py_compile + docker build --check on both Dockerfiles (linux/amd64)
+make test      # pytest: schema, weights, tiny-model handler, SDK contract, client and UI (~6 s)
+make lint      # ruff (rules in ruff.toml)
+make check     # py_compile + ruff + docker build --check on both Dockerfiles (linux/amd64)
 make run-once  # one job through the real SDK entrypoint (--test_input), then exit
 make serve     # local API server on :8000 (PORT=... to change; :8765 is often taken on this machine)
 make smoke     # client → local server → saves outputs/local/*.png
 make bench ENDPOINT_ID=...    # sequential first/warm calls + summary JSON
 make invoke ENDPOINT_ID=...   # client → deployed endpoint (needs RUNPOD_API_KEY)
+make ui ENDPOINT_ID=...       # browser UI on http://127.0.0.1:7860 for the deployed endpoint
+make ui-local                 # browser UI for the local server from `make serve`
 ```
+
+`make` reads `RUNPOD_API_KEY` and `ENDPOINT_ID` from a gitignored `.env` if one exists (see `.env.example`).
 
 Run `make test` and `make check` before you call a change done.
 
@@ -61,6 +66,10 @@ Run `make test` and `make check` before you call a change done.
   `torch==2.9.1`. Change all three together.
 - Pin exact versions in `requirements.txt`. Runpod hosts are **linux/amd64**.
 - Imports inside `src/` are flat (`from model import ...`). pytest finds them through `pytest.ini` (`pythonpath = src scripts`).
+- `scripts/client.py` and `scripts/ui.py` use the **standard library only**. The UI binds to `127.0.0.1`, keeps
+  `RUNPOD_API_KEY` in its own process (never in a response), validates with `schema.parse_input` before submitting,
+  and only forwards `/run`, `/status/{id}` and `/cancel/{id}`. Keep those properties; `tests/test_ui.py` checks them.
+- The client retries `/run` only on `429` (a retried 5xx could create a duplicate job); status polls retry 429/5xx/network errors.
 
 ## Runpod facts that bite
 
@@ -89,8 +98,12 @@ Report these stages separately; don't claim a later one from an earlier one.
 | Stage | Status | Evidence |
 |---|---|---|
 | Authored | ✅ | this repo |
-| Static checks (`make check`) | ✅ passed | py_compile; `docker build --check` on both Dockerfiles, no warnings |
-| Handler run locally (tiny model, CPU) | ✅ passed | `make test` (27 tests, 2026-12-03); three-job local benchmark; `make smoke` and `/runsync` against the local API server |
+| Static checks (`make check`) | ✅ passed | py_compile; ruff; `docker build --check` on both Dockerfiles, no warnings |
+| Security scan before sharing | ✅ 2026-12-03 | gitleaks (history + tree), bandit, pip-audit; torch 2.9.1 advisories assessed as not reachable; see `SECURITY.md` |
+| Handler run locally (tiny model, CPU) | ✅ passed | `make test` (103 tests, 2026-12-03, incl. SDK `run_job` contract, client and UI); three-job local benchmark; `make smoke` and `/runsync` against the local API server |
+| Browser UI (local) | ✅ 2026-12-03 | Playwright against `make serve` + `make ui-local`: completed jobs, seed reuse, WebP, pixel-budget rejection with no job sent, no page errors; video in gitignored `outputs/video/` |
+| Browser UI (live endpoint) | ✅ 2026-12-03 | Image `c4d33ce`; 6 jobs (5 completed, 1 intended FAILED) + 1 refused locally; seed-42 SHA-256 `cce6c843c099…` identical across workers `8lpzv0hg3l1lab` and `aezvt8bcp71fdk`; worker validation + same-worker recovery; `docs/results/2026-12-03-ui-demo.json`; video in gitignored `outputs/video/flux-live-demo.mp4` |
+| Post-`c4d33ce` worker changes on Runpod | ⏳ not built | Pixel budget, `zip(strict=True)`, `TORCH_DTYPE` check. Local tests only; needs a release + one live job to verify |
 | Image built | ✅ 2026-12-03 | Runpod build `a0eeaea1-8373-48bd-aa4e-d92293738fd7` COMPLETED for `c4d33ce`; worker import check passed; GPU inference still unverified |
 | Real FLUX.1-dev on a GPU | ✅ 2026-12-03 | PRO 6000 Blackwell MIG 48 GB, CUDA/bf16, runpod-cache; first job `c7401839-d3e3-4c62-b46b-437f5724ad1d-u1`: delay 1827.012 s (includes setup failures), execution 18.080 s, inference 17.483 s; cached model load 9.3 s |
 | End-to-end on Runpod | ✅ 2026-12-03 | 8 jobs: 7 completed, 1 expected validation failure; repeat executions 17.849/17.878/17.615 s; reproducibility, recovery, four-image and WebP checks passed; IDs in `docs/results/2026-12-03-live-verification.json`; images in `outputs/runpod/`, previews in `docs/images/` |
