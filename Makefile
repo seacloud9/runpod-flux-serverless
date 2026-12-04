@@ -6,12 +6,17 @@
 
 PY        := .venv/bin/python
 PORT      ?= 8000
+UI_PORT   ?= 7860
 REPEAT    ?= 4
 PROMPT    ?= A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic
 LOCAL_ENV := MODEL_ID=hf-internal-testing/tiny-flux-pipe MIN_IMAGE_SIDE=32 DEVICE=cpu \
              HF_HOME=$(CURDIR)/.cache/huggingface
 
-.PHONY: help setup test run-once serve smoke invoke bench check clean
+# Optional: RUNPOD_API_KEY and ENDPOINT_ID from a gitignored .env (see .env.example).
+-include .env
+export RUNPOD_API_KEY
+
+.PHONY: help setup test run-once serve smoke ui ui-local invoke bench check clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -33,6 +38,13 @@ serve: ## Start the local Runpod API server (/run, /runsync, /status) on PORT
 smoke: ## Send a job to the local server started by `make serve`, save the image to outputs/local
 	$(PY) scripts/client.py --local http://localhost:$(PORT) "$(PROMPT)" \
 	  --width 64 --height 64 --steps 2 --seed 42 --out-dir outputs/local
+
+ui: ## Browser UI for the deployed endpoint: make ui ENDPOINT_ID=... (needs RUNPOD_API_KEY)
+	@test -n "$(ENDPOINT_ID)" || (echo "set ENDPOINT_ID=<your endpoint id>"; exit 1)
+	$(PY) scripts/ui.py --endpoint-id $(ENDPOINT_ID) --port $(UI_PORT)
+
+ui-local: ## Browser UI for the local server started by `make serve`
+	MIN_IMAGE_SIDE=32 $(PY) scripts/ui.py --local http://localhost:$(PORT) --port $(UI_PORT)
 
 invoke: ## Call the deployed endpoint: make invoke ENDPOINT_ID=... (needs RUNPOD_API_KEY)
 	@test -n "$(ENDPOINT_ID)" || (echo "set ENDPOINT_ID=<your endpoint id>"; exit 1)

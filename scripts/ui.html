@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLUX.1-dev · Runpod Serverless</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --text: #1b1f24; --muted: #5d6673; --line: #dfe3e8;
+    --accent: #5b3df5; --accent-text: #fff; --field: #fff; --hl: #efeaff;
+    --ok: #137a3d; --warn: #9a6200; --err: #b42318; --info: #1d5fbf; --idle: #5d6673;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #171a21; --text: #e7eaf0; --muted: #9aa3b2; --line: #2a2f3a;
+      --accent: #8b74ff; --accent-text: #0f1115; --field: #11141a; --hl: #241f3d;
+      --ok: #4ac27d; --warn: #e0a83a; --err: #f07167; --info: #6aa5ff; --idle: #9aa3b2;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }  /* author display rules would otherwise win */
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 20px;
+           border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  .badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line);
+           color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main { display: grid; grid-template-columns: 380px 1fr; gap: 20px; padding: 20px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px;
+                  min-width: 0; }
+  form { display: grid; gap: 14px; }
+  label { display: grid; gap: 5px; font-weight: 600; font-size: 13px; }
+  label.check { display: flex; align-items: flex-start; gap: 8px; font-weight: 400; }
+  label.check input { width: auto; margin-top: 2px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+  textarea, input, select { font: inherit; color: var(--text); background: var(--field);
+           border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+  textarea { min-height: 96px; resize: vertical; }
+  textarea.code { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 170px; }
+  textarea:focus, input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .inline { display: flex; gap: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--field); color: var(--text); padding: 7px 12px; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+                   font-weight: 650; padding: 10px 14px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .actions .primary { flex: 1; }
+  .meter { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .meter > div { height: 100%; background: var(--ok); width: 0; transition: width .15s; }
+  .meter.over > div { background: var(--err); }
+  details { display: grid; gap: 8px; }
+  details[open] > summary { margin-bottom: 8px; }
+  details summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+  pre { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 10px;
+        font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-all;
+        max-height: 200px; overflow: auto; margin: 8px 0 0; }
+  .status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 28px; }
+  .pill { font-size: 12px; font-weight: 700; letter-spacing: .03em; padding: 3px 10px; border-radius: 999px;
+          border: 1px solid currentColor; color: var(--idle); white-space: nowrap; }
+  .pill[data-s="IN_QUEUE"], .pill[data-s="SUBMITTING"] { color: var(--warn); }
+  .pill[data-s="IN_PROGRESS"] { color: var(--info); }
+  .pill[data-s="COMPLETED"] { color: var(--ok); }
+  .pill[data-s="FAILED"], .pill[data-s="ERROR"], .pill[data-s="NOT_SENT"] { color: var(--err); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); }
+  .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .error { border: 1px solid var(--err); color: var(--err); border-radius: 8px; padding: 10px 12px; margin-top: 12px; }
+  .error ul { margin: 6px 0 0; padding-left: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
+  .grid.single { grid-template-columns: minmax(260px, 620px); }
+  figure { margin: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--field); }
+  figure img { display: block; width: 100%; height: auto; }
+  figure.tiny img { image-rendering: pixelated; }
+  figcaption { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 12px; flex-wrap: wrap; }
+  figcaption .grow { flex: 1; }
+  figcaption a { color: var(--accent); }
+  table { border-collapse: collapse; font-size: 13px; }
+  table.metrics { margin-top: 14px; }
+  table.metrics td { padding: 3px 16px 3px 0; vertical-align: top; }
+  table.metrics td:first-child { color: var(--muted); white-space: nowrap; }
+  h2, h3 { font-size: 14px; margin: 0; }
+  h3 { margin-top: 22px; }
+  .logwrap { overflow-x: auto; margin-top: 8px; }
+  table.log { width: 100%; font-size: 12px; }
+  table.log th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 10px 6px 0;
+                 border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.log td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.log tr.clickable { cursor: pointer; }
+  table.log tr.clickable:hover, table.log tr.active { background: var(--hl); }
+  table.log td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.log img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; display: block; }
+  .match { color: var(--ok); font-weight: 700; }
+  table.log td.req { white-space: nowrap; }
+  table.log td.err { color: var(--err); font-family: system-ui, sans-serif; min-width: 260px; }
+  .empty { color: var(--muted); text-align: center; padding: 60px 20px; border: 1px dashed var(--line);
+           border-radius: var(--radius); margin-top: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FLUX.1-dev text-to-image</h1>
+  <span class="badge" id="target">connecting…</span>
+</header>
+<main>
+  <section class="panel" aria-label="Request">
+    <form id="form" novalidate>
+      <label>Prompt <span class="hint" id="prompt-count"></span>
+        <textarea id="prompt" required placeholder="A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic"></textarea>
+      </label>
+      <div class="chips" id="examples" aria-label="Example prompts"></div>
+
+      <label>Size
+        <select id="preset"></select>
+      </label>
+      <div class="row" id="custom-size" hidden>
+        <label>Width <input id="width" type="number" step="16"></label>
+        <label>Height <input id="height" type="number" step="16"></label>
+      </div>
+
+      <div class="row">
+        <label>Steps <input id="steps" type="number"></label>
+        <label>Guidance <input id="guidance" type="number" step="0.5"></label>
+      </div>
+      <div class="row">
+        <label>Seed <span class="hint">blank = random</span>
+          <span class="inline"><input id="seed" type="number" placeholder="random">
+            <button type="button" id="dice" title="Random seed" aria-label="Pick a random seed">🎲</button></span>
+        </label>
+        <label>Images <select id="count"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      </div>
+      <div class="row">
+        <label>Format <select id="format"></select></label>
+        <label id="quality-wrap">Quality <input id="quality" type="number"></label>
+      </div>
+
+      <div>
+        <div class="meter" id="meter"><div></div></div>
+        <div class="hint" id="budget" style="margin-top:4px"></div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="primary" id="go">Generate</button>
+        <button type="button" id="cancel" hidden>Cancel job</button>
+      </div>
+      <div class="hint">⌘/Ctrl + Enter to generate. Inputs are checked against the worker's schema before anything is sent.</div>
+
+      <details id="raw">
+        <summary>Request JSON (editable) and curl</summary>
+        <textarea id="rawjson" class="code" spellcheck="false" aria-label="Request body JSON"></textarea>
+        <label class="check"><input type="checkbox" id="skipcheck">
+          <span>Skip the local schema check, so the worker's own validation answers.
+            <span class="hint">A cost guard still refuses requests above the pixel budget.</span></span></label>
+        <div class="actions">
+          <button type="button" id="sendraw">Send this JSON</button>
+          <button type="button" id="resetraw">Reset from form</button>
+        </div>
+        <pre id="curl"></pre>
+      </details>
+    </form>
+  </section>
+
+  <section class="panel" aria-label="Result">
+    <div class="status" aria-live="polite">
+      <h2>Result</h2>
+      <span class="pill" id="pill" data-s="IDLE">IDLE</span>
+      <span class="mono" id="elapsed"></span>
+      <span class="mono" id="jobid"></span>
+    </div>
+    <p class="note" id="note" hidden></p>
+    <div id="error" class="error" hidden></div>
+    <div id="images" class="grid"></div>
+    <p class="note" id="tiny-note" hidden>Tiny test model with random weights: noise is the expected output.
+      It proves the request path, seeding and encoding; real FLUX.1-dev runs on the Runpod endpoint.</p>
+    <div id="empty" class="empty">Images appear here. The first request after the endpoint scales to zero waits for a worker to start.</div>
+    <table class="metrics" id="metrics" hidden><tbody></tbody></table>
+
+    <h3 id="log-title" hidden>Session log</h3>
+    <div class="logwrap"><table class="log" id="log" hidden>
+      <thead><tr><th>#</th><th></th><th>Status</th><th>Request</th><th>Seeds</th><th>SHA-256 (first 12)</th>
+        <th>Queue</th><th>Exec</th><th>Infer</th><th>Worker</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const TERMINAL = new Set(["COMPLETED", "FAILED", "CANCELLED", "TIMED_OUT"]);
+const EXAMPLES = [
+  ["Cabin", "A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic"],
+  ["Fox", "A red fox sitting in fresh snow beneath a pine tree, soft winter morning light, wildlife photography"],
+  ["Ridge", "A red fox standing on a snowy ridge overlooking a pine forest at sunrise, cinematic wildlife photograph"],
+  ["Lighthouse", "A lighthouse on a rocky coast at golden hour, crashing waves, dramatic clouds, photorealistic"],
+];
+let cfg = null, job = null, clock = null, rawDirty = false;
+const log = [];  // one entry per request: completed, failed, or refused before sending
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  for (const c of children) node.append(c);
+  return node;
+}
+
+async function init() {
+  try {
+    cfg = await (await fetch("/api/config")).json();
+  } catch (e) {
+    $("target").textContent = "UI server not reachable";
+    return;
+  }
+  $("target").textContent = cfg.label;
+  $("target").title = cfg.base;
+  const f = cfg.limits.fields;
+  const local = cfg.target === "local";
+
+  const presets = local
+    ? [["64 × 64", 64, 64], ["64 × 48", 64, 48], ["48 × 64", 48, 64]]
+    : [["1024 × 1024 square", 1024, 1024], ["1024 × 768 landscape", 1024, 768], ["768 × 1024 portrait", 768, 1024],
+       ["1360 × 768 wide", 1360, 768], ["768 × 1360 tall", 768, 1360]];
+  for (const [name, w, h] of presets) $("preset").append(el("option", { value: `${w}x${h}`, textContent: name }));
+  $("preset").append(el("option", { value: "custom", textContent: "Custom…" }));
+
+  for (const [id, key] of [["width", "width"], ["height", "height"], ["steps", "num_inference_steps"],
+                           ["guidance", "guidance_scale"], ["seed", "seed"], ["quality", "quality"]]) {
+    $(id).min = f[key].min; $(id).max = f[key].max;
+    if (f[key].default !== null) $(id).value = f[key].default;
+  }
+  if (local) {
+    $("steps").value = 2;
+    $("empty").textContent = "Local mode uses the tiny test model: images are random noise, which proves the request path, not quality.";
+  }
+  for (const fmt of f.output_format.choices) $("format").append(el("option", { value: fmt, textContent: fmt.toUpperCase() }));
+  $("prompt").maxLength = cfg.limits.max_prompt_chars;
+  for (const [name, text] of EXAMPLES) {
+    $("examples").append(el("button", { type: "button", className: "chip", textContent: name,
+      onclick: () => { $("prompt").value = text; refresh(); } }));
+  }
+  applyPreset();
+  refresh();
+}
+
+function applyPreset() {
+  const v = $("preset").value;
+  $("custom-size").hidden = v !== "custom";
+  if (v !== "custom") { const [w, h] = v.split("x"); $("width").value = w; $("height").value = h; }
+}
+
+function numberOrNull(id) {
+  const raw = $(id).value.trim();
+  return raw === "" ? null : Number(raw);
+}
+
+function buildInput() {
+  const input = {
+    prompt: $("prompt").value.trim(),
+    width: numberOrNull("width"),
+    height: numberOrNull("height"),
+    num_inference_steps: numberOrNull("steps"),
+    guidance_scale: numberOrNull("guidance"),
+    num_images: Number($("count").value),
+    output_format: $("format").value,
+  };
+  const seed = numberOrNull("seed");
+  if (seed !== null) input.seed = seed;
+  if (input.output_format !== "png") input.quality = numberOrNull("quality");
+  for (const k of Object.keys(input)) if (input[k] === null) delete input[k];
+  return input;
+}
+
+function shellQuote(s) { return "'" + s.replaceAll("'", "'\\''") + "'"; }
+
+function curlFor(bodyText) {
+  const auth = cfg.target === "runpod" ? ' \\\n  -H "Authorization: Bearer $RUNPOD_API_KEY"' : "";
+  return `curl -s -X POST ${cfg.base}/run${auth} \\\n  -H "Content-Type: application/json" \\\n  -d ${shellQuote(bodyText)}`;
+}
+
+function refresh() {
+  const input = buildInput();
+  const max = cfg.limits.max_total_pixels;
+  const px = (input.width || 0) * (input.height || 0) * (input.num_images || 1);
+  const meter = $("meter");
+  meter.firstElementChild.style.width = Math.min(100, (px / max) * 100) + "%";
+  meter.classList.toggle("over", px > max);
+  $("budget").textContent = `${(px / 1e6).toFixed(2)} of ${(max / 1e6).toFixed(2)} megapixels per request (width × height × images)`;
+  $("prompt-count").textContent = `${$("prompt").value.length} / ${cfg.limits.max_prompt_chars}`;
+  $("quality-wrap").hidden = input.output_format === "png";
+  if (!rawDirty) $("rawjson").value = JSON.stringify({ input }, null, 2);
+  refreshCurl();
+  const busy = Boolean(job);
+  $("go").disabled = busy || !input.prompt;
+  $("sendraw").disabled = busy;
+}
+
+function refreshCurl() {
+  let compact;
+  try { compact = JSON.stringify(JSON.parse($("rawjson").value)); } catch (_) { compact = null; }
+  $("curl").textContent = compact ? curlFor(compact) : "(not valid JSON yet)";
+}
+
+function setStatus(state) {
+  $("pill").dataset.s = state;
+  $("pill").textContent = state.replace("_", " ");
+}
+
+function showError(title, items = []) {
+  const box = $("error");
+  box.replaceChildren();
+  if (!title) { box.hidden = true; return; }
+  box.append(el("strong", { textContent: title }));
+  if (items.length) box.append(el("ul", {}, ...items.map((t) => el("li", { textContent: t }))));
+  box.hidden = false;
+}
+
+function describeFailure(error) {
+  // Validation failures arrive as plain text; handler exceptions as the SDK's JSON blob.
+  if (typeof error === "string") {
+    try {
+      const info = JSON.parse(error);
+      if (info && info.error_message) return [`${info.error_type}: ${info.error_message}`];
+    } catch (_) { /* plain text */ }
+    return error.replace(/^Invalid input: /, "").split("; ");
+  }
+  return [JSON.stringify(error)];
+}
+
+function startClock() {
+  const t0 = performance.now();
+  clearInterval(clock);
+  clock = setInterval(() => {
+    const s = (performance.now() - t0) / 1000;
+    $("elapsed").textContent = `${s.toFixed(0)} s`;
+    if (job && $("pill").dataset.s === "IN_QUEUE" && s > 15 && cfg.target === "runpod") {
+      $("note").hidden = false;
+      $("note").textContent = "Waiting for a worker. After scale-to-zero, Runpod starts a worker and loads the cached " +
+        "model before the job runs, which can take minutes. The job is not lost: you can close this tab and resume " +
+        `with: python scripts/client.py --endpoint-id <id> --job-id ${job.id}`;
+    }
+  }, 250);
+  return t0;
+}
+
+function summarize(input, raw) {
+  if (!input || typeof input !== "object") return raw ? "raw: not an object" : "?";
+  const w = input.width ?? 1024, h = input.height ?? 1024, n = input.num_images ?? 1;
+  const fmt = String(input.output_format ?? "png").toLowerCase();
+  return `${w}×${h} ×${n} ${fmt}` + (input.seed !== undefined ? ` seed ${input.seed}` : "") + (raw ? " · raw" : "");
+}
+
+async function submit(input, { check = true, raw = false } = {}) {
+  if (job) return;
+  showError(null);
+  $("note").hidden = true;
+  setStatus("SUBMITTING");
+  $("jobid").textContent = "";
+  $("elapsed").textContent = "";
+  job = { id: null, input, raw, t0: startClock(), errors: 0 };
+  $("images").replaceChildren();
+  $("metrics").hidden = true;
+  $("tiny-note").hidden = true;
+  for (const row of $("log").tBodies[0].rows) row.classList.remove("active");
+  refresh();
+  let res, data;
+  try {
+    res = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ input, check }) });
+    data = await res.json();
+  } catch (e) {
+    return finish("ERROR", "Could not reach the UI server.", [String(e)]);
+  }
+  if (res.status === 422) {
+    const why = data.guard ? "Refused by the cost guard (nothing sent):" : "Not sent. The worker's schema would reject this:";
+    addLog({ state: "NOT_SENT", input, raw, errors: data.errors });
+    return finish("NOT_SENT", why, data.errors);
+  }
+  if (!res.ok) return finish("ERROR", "Submit failed.", [data.error]);
+  job.id = data.id;
+  $("jobid").textContent = data.id;
+  $("cancel").hidden = !cfg.can_cancel;
+  setStatus("IN_QUEUE");
+  poll();
+}
+
+function generate(ev) {
+  ev?.preventDefault();
+  submit(buildInput());
+}
+
+function sendRaw() {
+  let body;
+  try { body = JSON.parse($("rawjson").value); } catch (e) {
+    return showError("The request JSON doesn't parse.", [String(e.message || e)]);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body) || !("input" in body)) {
+    return showError("Send the same shape as the API: {\"input\": {...}}.");
+  }
+  submit(body.input, { check: !$("skipcheck").checked, raw: true });
+}
+
+async function poll() {
+  if (!job || !job.id) return;
+  let res, s;
+  try {
+    res = await fetch(`/api/status/${encodeURIComponent(job.id)}`);
+    s = await res.json();
+  } catch (e) {
+    res = { ok: false }; s = { error: String(e) };
+  }
+  if (!job) return;
+  if (!res.ok) {
+    job.errors += 1;
+    if (job.errors >= 6) return finish("ERROR", "Lost contact with the job. It may still finish.", [s.error, `job id ${job.id}`]);
+    return setTimeout(poll, 3000);
+  }
+  job.errors = 0;
+  setStatus(s.status);
+  if (s.status === "IN_PROGRESS") $("note").hidden = true;
+  if (!TERMINAL.has(s.status)) return setTimeout(poll, 1500);
+  const wall = (performance.now() - job.t0) / 1000;
+  if (s.status === "COMPLETED") {
+    const entry = { state: "COMPLETED", id: job.id, input: job.input, raw: job.raw, status: s, wall };
+    entry.hashes = await Promise.all(s.output.images.map((item) => sha256(item.image)));
+    addLog(entry);
+    render(entry);
+    return finish("COMPLETED");
+  }
+  const items = s.error ? describeFailure(s.error) : [];
+  addLog({ state: s.status, id: job.id, input: job.input, raw: job.raw, status: s, wall, errors: items });
+  finish(s.status, `Job ${s.status.toLowerCase().replace("_", " ")} on the worker.`, items);
+}
+
+function finish(state, title, items) {
+  clearInterval(clock);
+  if (state !== "COMPLETED") $("note").hidden = true;
+  setStatus(state);
+  if (title) showError(title, items);
+  $("cancel").hidden = true;
+  $("cancel").disabled = false;
+  job = null;
+  refresh();
+}
+
+async function cancelJob() {
+  if (!job || !job.id) return;
+  $("cancel").disabled = true;
+  try {
+    await fetch(`/api/cancel/${encodeURIComponent(job.id)}`, { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: "{}" });
+  } catch (_) { /* the next poll reports the outcome */ }
+}
+
+async function sha256(b64) {
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function fmtSeconds(ms) { return ms == null ? "n/a" : `${(ms / 1000).toFixed(2)} s`; }
+
+function earlierMatch(entry, hash) {
+  // Index (1-based) of an earlier logged image with the same bytes, for reproducibility checks.
+  for (const other of log) {
+    if (other === entry) break;
+    if (other.hashes && other.hashes.includes(hash)) return other.n;
+  }
+  return null;
+}
+
+function render(entry) {
+  const s = entry.status, out = s.output;
+  const tiny = cfg.target === "local";
+  $("empty").hidden = true;
+  showError(null);
+  $("images").classList.toggle("single", out.images.length === 1);
+  $("images").replaceChildren(...out.images.map((item, i) => {
+    const src = `data:${out.mime_type};base64,${item.image}`;
+    const ext = out.mime_type.split("/")[1].replace("jpeg", "jpg");
+    const hash = entry.hashes[i];
+    const match = earlierMatch(entry, hash);
+    return el("figure", { className: tiny ? "tiny" : "" },
+      el("img", { src, alt: `${entry.input.prompt} (seed ${item.seed})` }),
+      el("figcaption", {},
+        el("span", { className: "mono", textContent: `seed ${item.seed}` }),
+        el("span", { className: "grow mono", title: hash, textContent: `sha256 ${hash.slice(0, 12)}` },
+           match ? el("span", { className: "match", textContent: ` = image from #${match}` }) : ""),
+        el("button", { type: "button", className: "chip", textContent: "Use seed",
+          onclick: () => { $("seed").value = item.seed; $("count").value = "1"; refresh(); } }),
+        el("a", { href: src, download: `flux-${entry.id.slice(0, 8)}-${i}-seed${item.seed}.${ext}`, textContent: "Download" })));
+  }));
+  $("tiny-note").hidden = !String(out.model?.id).includes("tiny");
+  const m = out.model || {}, p = out.parameters;
+  const rows = [
+    ["Queue delay (delayTime)", fmtSeconds(s.delayTime)],
+    ["Execution (executionTime)", fmtSeconds(s.executionTime)],
+    ["Inference (handler)", out.timings ? `${out.timings.inference_s.toFixed(2)} s` : "n/a"],
+    ["Round trip (this page)", `${entry.wall.toFixed(2)} s`],
+    ["Size · steps · guidance", `${p.width}×${p.height} · ${p.num_inference_steps} · ${p.guidance_scale} · ${out.mime_type}`],
+    ["Model", `${m.id}@${String(m.revision).slice(0, 12)} (${m.source}, ${m.device}/${m.dtype}${m.cpu_offload ? ", CPU offload" : ""})`],
+    ["Job · worker", `${entry.id} · ${s.workerId ?? "n/a"}`],
+  ];
+  if (s.saved) rows.push(["Saved to", s.saved.join("\n")]);
+  if (s.save_error) rows.push(["Save failed", s.save_error]);
+  $("metrics").tBodies[0].replaceChildren(...rows.map(([k, v]) =>
+    el("tr", {}, el("td", { textContent: k }), el("td", { className: "mono", textContent: v, style: "white-space:pre-line" }))));
+  $("metrics").hidden = false;
+  $("jobid").textContent = entry.id;
+  $("elapsed").textContent = `${entry.wall.toFixed(0)} s`;
+  for (const row of $("log").tBodies[0].rows) row.classList.toggle("active", row.dataset.n === String(entry.n));
+}
+
+function addLog(entry) {
+  entry.n = log.length + 1;
+  log.push(entry);
+  const s = entry.status || {}, out = s.output || {};
+  const seeds = out.images ? out.images.map((i) => i.seed).join(", ") : "–";
+  const hashCell = el("td", { className: "mono" });
+  if (entry.hashes) {
+    entry.hashes.forEach((h, i) => {
+      const match = earlierMatch(entry, h);
+      hashCell.append(el("div", { title: h, textContent: h.slice(0, 12) },
+        match ? el("span", { className: "match", textContent: ` = #${match}` }) : ""));
+    });
+  } else {
+    const text = (entry.errors || []).join("; ");
+    hashCell.className = "err";
+    hashCell.title = text;
+    hashCell.textContent = text.length > 110 ? text.slice(0, 108) + "…" : text || "–";
+  }
+  const thumb = out.images ? el("img", { src: `data:${out.mime_type};base64,${out.images[0].image}`, alt: "" }) : "";
+  const row = el("tr", { className: entry.state === "COMPLETED" ? "clickable" : "" },
+    el("td", { className: "num", textContent: entry.n }),
+    el("td", {}, thumb),
+    el("td", {}, el("span", { className: "pill", textContent: entry.state.replace("_", " ") })),
+    el("td", { className: "req", textContent: summarize(entry.input, entry.raw) }),
+    el("td", { className: "mono", textContent: seeds }),
+    hashCell,
+    el("td", { className: "num", textContent: s.delayTime != null ? fmtSeconds(s.delayTime) : "–" }),
+    el("td", { className: "num", textContent: s.executionTime != null ? fmtSeconds(s.executionTime) : "–" }),
+    el("td", { className: "num", textContent: out.timings ? `${out.timings.inference_s.toFixed(2)} s` : "–" }),
+    el("td", { className: "mono", textContent: s.workerId ?? "–" }));
+  row.dataset.n = entry.n;
+  row.querySelector(".pill").dataset.s = entry.state;
+  if (entry.state === "COMPLETED") row.addEventListener("click", () => { render(entry); setStatus("COMPLETED"); });
+  else row.addEventListener("click", () => { setStatus(entry.state); showError(`#${entry.n} ${entry.state.replace("_", " ")}:`, entry.errors || []); });
+  $("log").tBodies[0].append(row);
+  $("log").hidden = false;
+  $("log-title").hidden = false;
+}
+
+$("form").addEventListener("submit", generate);
+$("form").addEventListener("input", (e) => { if (e.target.id !== "rawjson") refresh(); });
+$("rawjson").addEventListener("input", () => { rawDirty = true; refreshCurl(); });
+$("resetraw").addEventListener("click", () => { rawDirty = false; refresh(); });
+$("sendraw").addEventListener("click", sendRaw);
+$("preset").addEventListener("change", () => { applyPreset(); refresh(); });
+$("dice").addEventListener("click", () => { $("seed").value = Math.floor(Math.random() * 2 ** 32); refresh(); });
+$("cancel").addEventListener("click", cancelJob);
+document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") generate(e); });
+init();
+</script>
+</body>
+</html>

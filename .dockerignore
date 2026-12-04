@@ -1,4 +1,4 @@
-# Only requirements.txt, src/ and scripts/ are needed in the build context.
+# Only requirements.txt, src/ and scripts/download_model.py are needed in the build context.
 .git
 .github
 .venv
@@ -15,3 +15,9 @@ docs
 .DS_Store
 .vscode
 .idea
+# Developer tools that run on your machine, not in the worker
+scripts/client.py
+scripts/ui.py
+scripts/ui.html
+ruff.toml
+pytest.ini
