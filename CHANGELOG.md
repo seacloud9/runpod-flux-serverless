@@ -6,7 +6,12 @@ built by the Runpod endpoint and verified with a live job.
 
 ## [Unreleased]
 
-On `main`, tested locally (103 tests, `make check`), **not yet built on Runpod**. The endpoint still runs v0.1.0.
+Nothing yet.
+
+## [0.2.0] - 2026-12-03
+
+Tested locally (103 tests, `make check`, CI) and released for a Runpod build. The live check of the built image is
+recorded under *Verified* once it has run.
 
 ### Added
 - Browser UI (`scripts/ui.py`, `make ui` / `make ui-local`): a local, standard-library proxy on `127.0.0.1` that keeps
@@ -27,7 +32,8 @@ On `main`, tested locally (103 tests, `make check`), **not yet built on Runpod**
 - Requests are limited to `width × height × num_images ≤ 4,194,304` pixels (four 1024×1024 images or one
   2048×2048). Before, four 2048×2048 images were accepted, a request that would likely exceed the 600 s
   execution timeout.
-- The worker image no longer includes the developer-only client and UI scripts (`.dockerignore`).
+- The worker image no longer includes the developer-only client and UI scripts, and the build context leaves out
+  local caches and the submission bundle (`.dockerignore`).
 
 ### Fixed
 - Non-finite numbers (NaN, ±Infinity) are rejected. The SDK already refuses them in JSON input; this also covers
@@ -61,5 +67,6 @@ First deployed and verified release (commit `c4d33ce`, Runpod build `a0eeaea1-83
 - PRO 6000 Blackwell MIG 48 GB, CUDA, bf16, `runpod-cache`: 8 jobs; warm execution 17.6–17.9 s per 1024×1024
   image; reproducibility, validation recovery, four-image batch and WebP checks passed.
 
-[Unreleased]: https://github.com/seacloud9/runpod-flux-serverless/compare/v0.1.0...main
+[Unreleased]: https://github.com/seacloud9/runpod-flux-serverless/compare/v0.2.0...main
+[0.2.0]: https://github.com/seacloud9/runpod-flux-serverless/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/seacloud9/runpod-flux-serverless/releases/tag/v0.1.0
