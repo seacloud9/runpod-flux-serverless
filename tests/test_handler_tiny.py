@@ -40,6 +40,7 @@ def test_returns_png_of_requested_size_with_seed():
     assert out["model"]["id"] == "hf-internal-testing/tiny-flux-pipe"
     assert out["parameters"]["prompt"] == BASE["prompt"]
     assert out["timings"]["inference_s"] >= 0
+    assert out["worker_version"] == handler.__version__
 
 
 def test_same_seed_same_image():

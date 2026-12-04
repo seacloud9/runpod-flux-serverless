@@ -20,6 +20,7 @@ import runpod
 
 from model import FluxModel
 from schema import MAX_SEED, parse_input
+from version import __version__
 
 logging.basicConfig(
     level=os.environ.get("LOG_LEVEL", "INFO").upper(),
@@ -38,7 +39,8 @@ def get_model() -> FluxModel:
     if _MODEL is None:
         started = time.perf_counter()
         _MODEL = FluxModel()
-        log.info("Model ready in %.1fs: %s", time.perf_counter() - started, _MODEL.describe())
+        log.info("Worker %s: model ready in %.1fs: %s", __version__, time.perf_counter() - started,
+                 _MODEL.describe())
     return _MODEL
 
 
@@ -110,6 +112,7 @@ def handler(job: dict[str, Any]) -> dict[str, Any]:
         "parameters": params.to_dict(),
         "model": model.describe(),
         "timings": {"inference_s": round(inference_s, 3)},
+        "worker_version": __version__,
     }
 
 
