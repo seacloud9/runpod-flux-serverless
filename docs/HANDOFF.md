@@ -8,8 +8,9 @@ order**, how to know each task is done, and when to stop and ask the user.
 documentation, submitted for the Runpod take-home. Work started 2026-12-03 and the assignment allows 3 days.
 
 **Where things stand (2026-12-03):** the deployed endpoint works with real FLUX.1-dev.
-Endpoint `pxrm4gh7hb49kc` (`runpod-flux-serverless`), image commit `c4d33ce`, Runpod build
-`a0eeaea1-8373-48bd-aa4e-d92293738fd7` COMPLETED, release v0.1.0. The initial build failed on
+Endpoint `pxrm4gh7hb49kc` (`runpod-flux-serverless`) now runs release v0.2.0 (`c637bf4`), built and verified live
+the same day (progress log). Release v0.1.0 was image commit `c4d33ce`, Runpod build
+`a0eeaea1-8373-48bd-aa4e-d92293738fd7` COMPLETED. The initial build failed on
 Debian cryptography metadata; the Dockerfile venv fix passed 27 tests, both Dockerfile checks,
 GitHub CI, and the real managed build.
 
@@ -33,11 +34,13 @@ unhealthy entries whose system logs show stopped/removed containers. Verify agai
 worker records healthy or no workers running. No pods, templates, or volumes were created by this session.
 The live catalog rate is $1.89/hour; warm execution-only estimate $0.009335/image, excluding startup/idle.
 Billing returned no posted records, so total actual spend is not yet established. Keep the initial
-$10 ceiling and 30-job limit; 16 job submissions remain (14 used: 8 verification + 6 UI demo). Peak VRAM and clean cold start are unmeasured.
+$10 ceiling and 30-job limit; 12 job submissions remain (18 used: 8 verification + 6 UI demo + 4 v0.2.0 check). Peak VRAM and clean cold start are unmeasured.
 
-**Next steps:** review the saved results and prepare section 6's submission bundle when requested.
+**Next steps:** the submission bundle (section 6) is in gitignored `submission/` (zip + `NOTES.md`); the user is
+inviting the reviewer on GitHub.
 Do not repeat live tests without a new reason. Keep the endpoint for now; deletion requires user approval.
-The shell has no RUNPOD_API_KEY/HF_TOKEN; authenticated Runpod MCP works. User-only submission and repo
+A gitignored `.env` holds a Runpod API key scoped to endpoint calls and `/health` (it can't read builds or account
+settings); the Runpod MCP may need signing in again. User-only submission and repo
 visibility decisions remain outstanding. The integration also queued builds on main pushes, so avoid
 pushing during live measurements. T5 remains optional.
 
@@ -252,3 +255,5 @@ execution timeout 600 s.
 | 2026-12-03 | Review: API usage, tests, lint, UI | Local only, uncommitted | Checked handler/SDK usage against Runpod docs and SDK 2.4.1 source; added pixel budget (≤4,194,304 px per request), finite-number check, `TORCH_DTYPE` validation, `zip(strict=True)`; client retries + `--job-id` resume + `--quality`; browser UI (`make ui` / `make ui-local`); ruff in `make check` and CI; 87 tests pass; local UI video recorded. Worker changes not yet built on Runpod; 0 live jobs sent |
 | 2026-12-03 | Live UI demo (user approved, user-provided key in gitignored `.env`) | Passed | 6 jobs on image `c4d33ce`: 5 completed, 1 intended worker-validation FAILED (`fc82c751-7699-4e0a-994c-ff818024850b-u2`), plus 1 pixel-budget request refused locally; seed-42 SHA-256 identical to the first session across workers; execution 105.0 s ≈ $0.055; health after: 0 queued/in progress/running; evidence `docs/results/2026-12-03-ui-demo.json`; video `outputs/video/flux-live-demo.mp4` (gitignored); 14 of 30 jobs used |
 | 2026-12-03 | Pre-share polish + security scan | Passed | Reviewer guide in README, CHANGELOG (Keep a Changelog/SemVer), SECURITY.md; compressed demo video in `docs/demo/`; gitleaks history+tree clean, bandit clean after http(s)-only `--local`, pip-audit: torch 2.9.1 advisories (base image) assessed as not reachable, upgrade is a follow-up; 103 tests; semantic commits |
+| 2026-12-03 | Release v0.2.0 + live check | Passed | `c637bf4` released 00:23:43Z (UTC 12-04); new workers from ~00:34Z; 4 jobs: two probes return the pixel-budget error, seed-42 PNG and 2-image seed-7 batch byte-identical to v0.1.0; execution 53.4 s ≈ $0.028; 18 of 30 jobs used; health after: 0 queued/running; `docs/results/2026-12-03-v0.2.0-verification.json` |
+| 2026-12-03 | Extra scans, CI hardening, submission bundle | Done | Trivy config: root user and no HEALTHCHECK (accepted, documented); zizmor: checkout `persist-credentials: false`, actions pinned to SHAs, pedantic clean; `submission/` zip + `NOTES.md` rebuilt from the final commit |

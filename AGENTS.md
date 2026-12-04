@@ -77,7 +77,7 @@ Run `make test` and `make check` before you call a change done.
 - **The local simulator differs from Runpod.** The SDK's local server accepts only `POST /status/{id}`, and it runs the job during that call. Runpod uses `GET`. `scripts/client.py` handles both.
 - **The model cache** puts the *entire* HF repo on the host (about 58 GB for FLUX.1-dev, including unused single-file checkpoints). You aren't billed for the download, but on a cache miss the job sits `IN_QUEUE` until the download finishes. That's normal and not a hang.
 - **One cached model per endpoint.** The gated repo needs `HF_TOKEN` on the endpoint (use a Runpod secret: `{{ RUNPOD_SECRET_hf_token }}`).
-- **GitHub integration:** 30-minute Docker build step, 80 GB image limit; publish a new release for a finished fix and verify the build commit. This endpoint also queued a build on a main push (2026-12-03), so avoid pushes during live measurements. The built image can't be pulled outside Runpod.
+- **GitHub integration:** 30-minute Docker build step, 80 GB image limit; publish a new release for a finished fix and verify the build commit (v0.2.0 served jobs about 10 minutes after its release). This endpoint also queued a build on a main push (2026-12-03), so avoid pushes during live measurements. The built image can't be pulled outside Runpod.
 - **VRAM:** bf16 FLUX.1-dev verified on PRO 6000 Blackwell MIG 48 GB without CPU offload, including four 1024×1024 images. Peak VRAM not measured. `ENABLE_CPU_OFFLOAD=1` for 24 GB remains untested.
 
 ## Secrets and cost: ask first
@@ -99,12 +99,12 @@ Report these stages separately; don't claim a later one from an earlier one.
 |---|---|---|
 | Authored | ✅ | this repo |
 | Static checks (`make check`) | ✅ passed | py_compile; ruff; `docker build --check` on both Dockerfiles, no warnings |
-| Security scan before sharing | ✅ 2026-12-03 | gitleaks (history + tree), bandit, pip-audit; torch 2.9.1 advisories assessed as not reachable; see `SECURITY.md` |
+| Security scan before sharing | ✅ 2026-12-03 | gitleaks (history + tree), bandit, pip-audit, Trivy config (Dockerfiles), zizmor (CI; actions now SHA-pinned); torch 2.9.1 advisories assessed as not reachable; see `SECURITY.md` |
 | Handler run locally (tiny model, CPU) | ✅ passed | `make test` (103 tests, 2026-12-03, incl. SDK `run_job` contract, client and UI); three-job local benchmark; `make smoke` and `/runsync` against the local API server |
 | Browser UI (local) | ✅ 2026-12-03 | Playwright against `make serve` + `make ui-local`: completed jobs, seed reuse, WebP, pixel-budget rejection with no job sent, no page errors; video in gitignored `outputs/video/` |
 | Browser UI (live endpoint) | ✅ 2026-12-03 | Image `c4d33ce`; 6 jobs (5 completed, 1 intended FAILED) + 1 refused locally; seed-42 SHA-256 `cce6c843c099…` identical across workers `8lpzv0hg3l1lab` and `aezvt8bcp71fdk`; worker validation + same-worker recovery; `docs/results/2026-12-03-ui-demo.json`; video in gitignored `outputs/video/flux-live-demo.mp4` |
-| Post-`c4d33ce` worker changes on Runpod | ⏳ not built | Pixel budget, `zip(strict=True)`, `TORCH_DTYPE` check. Local tests only; needs a release + one live job to verify |
-| Image built | ✅ 2026-12-03 | Runpod build `a0eeaea1-8373-48bd-aa4e-d92293738fd7` COMPLETED for `c4d33ce`; worker import check passed; GPU inference still unverified |
+| Release v0.2.0 on Runpod | ✅ 2026-12-03 | Commit `c637bf4`, released 00:23:43Z (UTC 2026-12-04); new workers from ~00:34Z. 4 jobs: probes `f9400ee2-bc06-4142-b6b0-37b272881a5e-u2` / `24801f77-a66d-4520-b20b-04a32746d7fb-u1` return the pixel-budget error (worker `eg56sp4r6qstk7`, cold queue delay 41.2 s); seed-42 `85c46abc-5676-4c56-a787-2a5773b74a38-u2` and 2-image `8d41fd5e-1645-496d-a8bc-6b9e13f4f477-u1` byte-identical to v0.1.0 (worker `9pejxdg5nqljqs`, 17.9 s / 35.3 s); `docs/results/2026-12-03-v0.2.0-verification.json` |
+| Image built | ✅ 2026-12-03 | v0.1.0: Runpod build `a0eeaea1-8373-48bd-aa4e-d92293738fd7` COMPLETED for `c4d33ce`. v0.2.0: build ID not read (the `.env` key can't read builds); rollout observed in `/health` and confirmed by the probes above |
 | Real FLUX.1-dev on a GPU | ✅ 2026-12-03 | PRO 6000 Blackwell MIG 48 GB, CUDA/bf16, runpod-cache; first job `c7401839-d3e3-4c62-b46b-437f5724ad1d-u1`: delay 1827.012 s (includes setup failures), execution 18.080 s, inference 17.483 s; cached model load 9.3 s |
 | End-to-end on Runpod | ✅ 2026-12-03 | 8 jobs: 7 completed, 1 expected validation failure; repeat executions 17.849/17.878/17.615 s; reproducibility, recovery, four-image and WebP checks passed; IDs in `docs/results/2026-12-03-live-verification.json`; images in `outputs/runpod/`, previews in `docs/images/` |
 

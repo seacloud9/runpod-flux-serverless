@@ -1,0 +1,146 @@
+{
+ "date": "2026-12-03",
+ "what": "Live check of release v0.2.0 after the Runpod GitHub-integration build",
+ "endpoint_id": "pxrm4gh7hb49kc",
+ "release": "v0.2.0",
+ "commit": "c637bf4",
+ "release_published_utc": "2026-12-04T00:23:43Z",
+ "build_observed": "Build ID not read: this session's API key cannot read builds. Health reads show the old idle worker gone and a new worker initializing at 00:33:55Z, about 10 min after the release.",
+ "jobs_submitted": 4,
+ "jobs": [
+  {
+   "check": "version probe: invalid on every version; only v0.2.0 adds the pixel-budget error",
+   "job_id": "f9400ee2-bc06-4142-b6b0-37b272881a5e-u2",
+   "submitted_utc": "2026-12-04T00:36:03Z",
+   "status": "FAILED",
+   "worker_id": "eg56sp4r6qstk7",
+   "delay_ms": 41237,
+   "execution_ms": 69,
+   "wall_s": 42.6,
+   "request": {
+    "prompt": "x",
+    "width": 2048,
+    "height": 2048,
+    "num_images": 2,
+    "num_inference_steps": 0
+   },
+   "error": "Invalid input: num_inference_steps must be between 1 and 100; width x height x num_images must be at most 4194304 pixels (got 2048x2048x2); lower the size or the image count",
+   "version": "v0.2.0"
+  },
+  {
+   "check": "seed 42 cabin, same request as v0.1.0 runs; bytes must match",
+   "job_id": "85c46abc-5676-4c56-a787-2a5773b74a38-u2",
+   "submitted_utc": "2026-12-04T00:36:52Z",
+   "status": "COMPLETED",
+   "worker_id": "9pejxdg5nqljqs",
+   "delay_ms": 15067,
+   "execution_ms": 17926,
+   "wall_s": 36.7,
+   "request": {
+    "prompt": "A cozy cabin in a snowy pine forest at dusk, warm light in the windows, photorealistic",
+    "width": 1024,
+    "height": 1024,
+    "num_inference_steps": 28,
+    "guidance_scale": 3.5,
+    "num_images": 1,
+    "output_format": "png",
+    "seed": 42
+   },
+   "seeds": [
+    42
+   ],
+   "mime_type": "image/png",
+   "image_sha256": [
+    "cce6c843c099dd51a996e855cea4ae6a677bcddb7b92531a56ead7beba671ab2"
+   ],
+   "inference_s": 17.544,
+   "model": {
+    "cpu_offload": false,
+    "device": "cuda",
+    "dtype": "bfloat16",
+    "id": "black-forest-labs/FLUX.1-dev",
+    "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+    "source": "runpod-cache"
+   },
+   "matches_v0.1.0": true
+  },
+  {
+   "check": "num_images=2 from seed 7 (seed pairing now uses zip(strict=True)); bytes must match",
+   "job_id": "8d41fd5e-1645-496d-a8bc-6b9e13f4f477-u1",
+   "submitted_utc": "2026-12-04T00:37:29Z",
+   "status": "COMPLETED",
+   "worker_id": "9pejxdg5nqljqs",
+   "delay_ms": 22,
+   "execution_ms": 35328,
+   "wall_s": 37.0,
+   "request": {
+    "prompt": "A red fox sitting in fresh snow beneath a pine tree, soft winter morning light, wildlife photography",
+    "width": 1024,
+    "height": 1024,
+    "num_inference_steps": 28,
+    "guidance_scale": 3.5,
+    "num_images": 2,
+    "output_format": "png",
+    "seed": 7
+   },
+   "seeds": [
+    7,
+    8
+   ],
+   "mime_type": "image/png",
+   "image_sha256": [
+    "d66a69affd6b33b5e44a699793e24c1b4ec0dbf3e4e310d4f564763cb65868fb",
+    "87b10a8ddaa0cad633f86524070906eda284fa18e91721838b1f4107125a6769"
+   ],
+   "inference_s": 34.553,
+   "model": {
+    "cpu_offload": false,
+    "device": "cuda",
+    "dtype": "bfloat16",
+    "id": "black-forest-labs/FLUX.1-dev",
+    "revision": "45d95c497444bbaebe766e1528792fc9158c0c3a",
+    "source": "runpod-cache"
+   },
+   "matches_v0.1.0": true
+  },
+  {
+   "check": "version probe: invalid on every version; only v0.2.0 adds the pixel-budget error",
+   "job_id": "24801f77-a66d-4520-b20b-04a32746d7fb-u1",
+   "submitted_utc": "2026-12-04T00:38:21Z",
+   "status": "FAILED",
+   "worker_id": "eg56sp4r6qstk7",
+   "delay_ms": 797,
+   "execution_ms": 70,
+   "wall_s": 3.6,
+   "request": {
+    "prompt": "x",
+    "width": 2048,
+    "height": 2048,
+    "num_images": 2,
+    "num_inference_steps": 0
+   },
+   "error": "Invalid input: num_inference_steps must be between 1 and 100; width x height x num_images must be at most 4194304 pixels (got 2048x2048x2); lower the size or the image count",
+   "version": "v0.2.0"
+  }
+ ],
+ "checks": {
+  "new_code_live": "PASS: both probes (workers eg56sp4r6qstk7, the first new worker) return the v0.2.0 pixel-budget error; v0.1.0 returns only the steps error for this request",
+  "same_seed_same_bytes_across_releases": "PASS: seed-42 cabin PNG SHA-256 cce6c843c099... equals the v0.1.0 runs on workers 8lpzv0hg3l1lab and aezvt8bcp71fdk",
+  "batch_seed_pairing": "PASS: num_images=2 from seed 7 returned seeds [7, 8] with both PNG hashes equal to the v0.1.0 batch (d66a69af..., 87b10a8d...)",
+  "model_source": "PASS: runpod-cache, cuda, bfloat16, cpu_offload=false, revision 45d95c497444",
+  "generating_worker_version": "INFERRED: 9pejxdg5nqljqs first appeared after 00:33:55Z, when health listed no workers except one initializing, so it started from the new release; it was not probed directly"
+ },
+ "cold_start_note": "First probe queued 41.2 s while the new worker started (image pull + model load from cache); the first cabin job queued 15.1 s while a second worker started or resumed. Neither is a controlled cold-start benchmark.",
+ "execution_seconds_total": 53.393,
+ "execution_only_cost_usd": 0.028,
+ "cost_note": "execution time x $1.89/h catalog rate; worker start-up and idle time excluded; not an invoice",
+ "health_after": {
+  "inQueue": 0,
+  "inProgress": 0,
+  "running": 0,
+  "idle": 1,
+  "unhealthy": 0,
+  "read_utc": "2026-12-04T00:38:46Z"
+ },
+ "jobs_used_total": "18 of 30 (8 verification + 6 UI demo + 4 here)"
+}

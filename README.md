@@ -34,9 +34,10 @@ including the real handler on a 1.3 MB test model. `make check` adds ruff and bo
 deployed endpoint needs an API key from the account that owns it; to run your own, follow
 [Deploy on Runpod](#deploy-on-runpod).
 
-The deployed image is release `v0.1.0` (commit `c4d33ce`), and every live result in this README came from it.
-Later changes on `main` (see [CHANGELOG.md](CHANGELOG.md)) pass the same local tests but have not been built on
-Runpod yet.
+The endpoint runs release `v0.2.0` (commit `c637bf4`), checked live after its Runpod build
+([Release v0.2.0 check](#release-v020-check-2026-12-03)). The earlier results below came from `v0.1.0` (`c4d33ce`);
+v0.2.0 reproduces those images byte for byte. Changes by version: [CHANGELOG.md](CHANGELOG.md).
+Later commits on `main` change only docs and CI; the files that make up the worker image are unchanged since `c637bf4`.
 
 ## API
 
@@ -262,6 +263,22 @@ Warm execution times were 14.6–18.2 s per image, matching the first session. Q
 with a worker starting or resuming after the idle timeout; max workers is 1, so jobs never ran in parallel. Total
 execution was 105.0 s, about **$0.055** at the $1.89/hour catalog rate (execution only). Job IDs, timings, workers and
 full hashes: [docs/results/2026-12-03-ui-demo.json](docs/results/2026-12-03-ui-demo.json).
+
+### Release v0.2.0 check, 2026-12-03
+
+Release `v0.2.0` added the pixel budget and the worker fixes listed in the [changelog](CHANGELOG.md). After the GitHub
+release, Runpod built it and rolled out new workers about 10 minutes later. Four jobs checked the new image:
+
+| Check | Job | Result |
+|---|---|---|
+| New code is live | `f9400ee2…-u2`, `24801f77…-u1` | A request with 0 steps and 2048×2048×2 fails in 0.07 s with both errors, including the pixel budget that v0.1.0 doesn't have |
+| Same seed, same bytes across releases | `85c46abc…-u2` | Seed-42 cabin PNG SHA-256 `cce6c843c099…`, identical to every v0.1.0 run; execution 17.9 s |
+| Two-image batch (seed pairing now uses `zip(strict=True)`) | `8d41fd5e…-u1` | Seeds 7 and 8, both PNGs byte-identical to the v0.1.0 batch; execution 35.3 s |
+
+Every completed job reports `runpod-cache`, `cuda`, `bfloat16` and revision `45d95c497444`. The two probes ran on the
+first new worker; the generating worker started after the old workers were gone, so it also runs the new image (inferred
+from health reads, not probed). Total execution 53.4 s, about **$0.028** at the catalog rate. Details:
+[docs/results/2026-12-03-v0.2.0-verification.json](docs/results/2026-12-03-v0.2.0-verification.json).
 
 ## Run locally
 

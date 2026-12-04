@@ -2,7 +2,7 @@
   "date": "2026-12-03",
   "what": "Live browser-UI walkthrough (scripts/ui.py) against the deployed endpoint, recorded with Playwright",
   "endpoint_id": "pxrm4gh7hb49kc",
-  "worker_image_commit": "c4d33ce (unchanged; post-c4d33ce worker changes are not deployed)",
+  "worker_image_commit": "c4d33ce (v0.1.0). The later worker changes were deployed afterwards in v0.2.0: see 2026-12-03-v0.2.0-verification.json",
   "jobs_submitted": 6,
   "completed": 5,
   "failed_as_intended": 1,

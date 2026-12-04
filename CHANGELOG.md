@@ -6,12 +6,17 @@ built by the Runpod endpoint and verified with a live job.
 
 ## [Unreleased]
 
-Nothing yet.
+Changes after v0.2.0 that don't touch the worker image.
+
+### Security
+- CI pins GitHub Actions to commit SHAs and no longer leaves the job token in the checkout (`persist-credentials:
+  false`), after a zizmor audit. A Trivy config scan of both Dockerfiles found only the accepted root-user and
+  `HEALTHCHECK` items; see [SECURITY.md](SECURITY.md).
 
 ## [0.2.0] - 2026-12-03
 
-Tested locally (103 tests, `make check`, CI) and released for a Runpod build. The live check of the built image is
-recorded under *Verified* once it has run.
+Tested locally (103 tests, `make check`, CI), built by the Runpod endpoint from the GitHub release, and verified
+live (see *Verified*).
 
 ### Added
 - Browser UI (`scripts/ui.py`, `make ui` / `make ui-local`): a local, standard-library proxy on `127.0.0.1` that keeps
@@ -46,6 +51,11 @@ recorded under *Verified* once it has run.
   `file://` or other schemes.
 - Pre-share scan (gitleaks, bandit, pip-audit) and an assessment of the base image's torch 2.9.1 advisories:
   see [SECURITY.md](SECURITY.md).
+
+### Verified
+- Live on the endpoint about 10 minutes after the release. 4 jobs: two validation probes return the new pixel-budget
+  error; the seed-42 PNG and the two-image seed-7 batch are byte-identical to v0.1.0; all report `runpod-cache`,
+  CUDA, bf16. Execution 53.4 s in total. Evidence: `docs/results/2026-12-03-v0.2.0-verification.json`.
 
 ## [0.1.0] - 2026-12-03
 
