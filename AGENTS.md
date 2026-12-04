@@ -59,11 +59,15 @@ Run `make test` and `make check` before you call a change done.
 - `src/handler.py`: loads the model once (`get_model()`, called before `runpod.serverless.start`).
   Input errors are returned as `{"error": ...}` (job FAILED, worker survives). Unexpected exceptions propagate to the SDK.
   On out-of-memory errors it returns `refresh_worker: True`.
+- Releases: bump `src/version.py` and add the matching `CHANGELOG.md` section (`tests/test_version.py` checks them),
+  then `gh release create`. Every successful response carries `worker_version`, so one job shows what's deployed.
+- The documented commands (`make setup/test/check/run-once/serve/smoke/ui-local`) and CI should print no warnings.
+  If a dependency starts warning, fix the cause rather than hiding the message.
 - `Dockerfile` must stay **free of BuildKit-only syntax** (`RUN --mount`, `--secret`). Runpod's GitHub builder doesn't
   document support for them. Put secret-dependent steps in `Dockerfile.baked`.
 - `torch` comes from the base image (`runpod/pytorch:2.2.0-cu1281-torch291-ubuntu2404`). It is **not** listed in
   `requirements.txt`; the Dockerfile pins it with a constraint. Locally, `requirements-dev.txt` pins the same
-  `torch==2.9.1`. Change all three together.
+  `torch==2.9.1` and the base image's `torchvision==0.24.1`. Change them together.
 - Pin exact versions in `requirements.txt`. Runpod hosts are **linux/amd64**.
 - Imports inside `src/` are flat (`from model import ...`). pytest finds them through `pytest.ini` (`pythonpath = src scripts`).
 - `scripts/client.py` and `scripts/ui.py` use the **standard library only**. The UI binds to `127.0.0.1`, keeps
@@ -100,7 +104,7 @@ Report these stages separately; don't claim a later one from an earlier one.
 | Authored | ✅ | this repo |
 | Static checks (`make check`) | ✅ passed | py_compile; ruff; `docker build --check` on both Dockerfiles, no warnings |
 | Security scan before sharing | ✅ 2026-12-03 | gitleaks (history + tree), bandit, pip-audit, Trivy config (Dockerfiles), zizmor (CI; actions now SHA-pinned); torch 2.9.1 advisories assessed as not reachable; see `SECURITY.md` |
-| Handler run locally (tiny model, CPU) | ✅ passed | `make test` (103 tests, 2026-12-03, incl. SDK `run_job` contract, client and UI); three-job local benchmark; `make smoke` and `/runsync` against the local API server |
+| Handler run locally (tiny model, CPU) | ✅ passed | `make test` (106 tests, 2026-12-03, incl. SDK `run_job` contract, client and UI); three-job local benchmark; `make smoke` and `/runsync` against the local API server |
 | Browser UI (local) | ✅ 2026-12-03 | Playwright against `make serve` + `make ui-local`: completed jobs, seed reuse, WebP, pixel-budget rejection with no job sent, no page errors; video in gitignored `outputs/video/` |
 | Browser UI (live endpoint) | ✅ 2026-12-03 | Image `c4d33ce`; 6 jobs (5 completed, 1 intended FAILED) + 1 refused locally; seed-42 SHA-256 `cce6c843c099…` identical across workers `8lpzv0hg3l1lab` and `aezvt8bcp71fdk`; worker validation + same-worker recovery; `docs/results/2026-12-03-ui-demo.json`; video in gitignored `outputs/video/flux-live-demo.mp4` |
 | Release v0.2.0 on Runpod | ✅ 2026-12-03 | Commit `c637bf4`, released 00:23:43Z (UTC 2026-12-04); new workers from ~00:34Z. 4 jobs: probes `f9400ee2-bc06-4142-b6b0-37b272881a5e-u2` / `24801f77-a66d-4520-b20b-04a32746d7fb-u1` return the pixel-budget error (worker `eg56sp4r6qstk7`, cold queue delay 41.2 s); seed-42 `85c46abc-5676-4c56-a787-2a5773b74a38-u2` and 2-image `8d41fd5e-1645-496d-a8bc-6b9e13f4f477-u1` byte-identical to v0.1.0 (worker `9pejxdg5nqljqs`, 17.9 s / 35.3 s); `docs/results/2026-12-03-v0.2.0-verification.json` |

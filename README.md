@@ -29,7 +29,7 @@ client ◀─GET /status── {"images":[{"image":"<base64 PNG>","seed":42}], .
 | Code and configuration used | [Deploy on Runpod](#deploy-on-runpod) (endpoint settings), [Configuration](#configuration) (environment variables) |
 | Design choices and trade-offs | [Design notes](#design-notes), [Troubleshooting](#troubleshooting), [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md) |
 
-To check the code without a GPU or an account: `make setup && make test` runs 103 tests in about 6 seconds,
+To check the code without a GPU or an account: `make setup && make test` runs 106 tests in about 6 seconds,
 including the real handler on a 1.3 MB test model. `make check` adds ruff and both Dockerfile lints. Calling the
 deployed endpoint needs an API key from the account that owns it; to run your own, follow
 [Deploy on Runpod](#deploy-on-runpod).
@@ -68,7 +68,8 @@ pixel count, so larger batches risk the 600 s execution timeout and very large b
   "parameters": {"prompt": "...", "width": 1024, "height": 1024, "num_inference_steps": 28, "...": "..."},
   "model": {"id": "black-forest-labs/FLUX.1-dev", "revision": "main", "source": "runpod-cache",
             "device": "cuda", "dtype": "bfloat16", "cpu_offload": false},
-  "timings": {"inference_s": 16.9}
+  "timings": {"inference_s": 16.9},
+  "worker_version": "0.2.1"
 }
 ```
 
@@ -107,7 +108,7 @@ error returns a readable message and asks Runpod to replace the worker (`refresh
    | Execution timeout | 600 s |
 
 4. **Deploy.** The first build and first worker start take a while. Runpod caches the model before the worker starts, and you aren't billed for that download time. Wait until **Workers** shows one ready, or just send a job, which waits in the queue.
-5. **Redeploy after code changes** by publishing a new **GitHub release**, then verify the commit in the endpoint's Builds tab. This project's integration also queued a build after a push to `main` on 2026-12-03; avoid pushing during live measurements.
+5. **Redeploy after code changes** by bumping `src/version.py`, adding a CHANGELOG entry and publishing a new **GitHub release**. Check the endpoint's Builds tab, or send one job: `worker_version` in the response shows the release that served it. This project's integration also queued a build after a push to `main` on 2026-12-03; avoid pushing during live measurements.
 
 For an existing endpoint, use **Manage → Edit Endpoint → Model** to attach the cached model.
 After saving in the console, verify that both environment variables above are still present: a console
@@ -358,6 +359,7 @@ never guesses between snapshots) → download from Hugging Face into `HF_HOME`.
 src/handler.py           Runpod entrypoint: validate → generate → encode
 src/model.py             find weights (path / Runpod cache / Hub), load FluxPipeline once
 src/schema.py            input validation (no torch import, fast to test)
+src/version.py           worker release version, returned as worker_version
 scripts/client.py        submit + poll + save images (local server or Runpod endpoint), resume, benchmark
 scripts/ui.py, ui.html   browser UI: local proxy that keeps the API key server-side
 scripts/download_model.py  used by Dockerfile.baked

@@ -6,7 +6,25 @@ built by the Runpod endpoint and verified with a live job.
 
 ## [Unreleased]
 
-Changes after v0.2.0 that don't touch the worker image.
+Nothing yet.
+
+## [0.2.1] - 2026-12-03
+
+No warnings in the documented commands. Released for a Runpod build; the live check is recorded under *Verified*.
+
+### Added
+- Every successful response includes `worker_version` (from `src/version.py`), so a single job shows which release
+  an endpoint is serving. A test keeps it equal to the latest release in this changelog.
+
+### Changed
+- Outside Runpod (local runs, CI) a missing Runpod model cache is logged at INFO instead of WARNING. On a deployed
+  worker it is still a WARNING with the cache diagnostics. The check is the Runpod SDK's own:
+  `RUNPOD_WEBHOOK_GET_JOB` is set only on deployed workers.
+- Local development installs `torchvision==0.24.1`, the version the base image ships, so `transformers` no longer
+  warns that it is missing.
+- `make setup` can be rerun on an existing `.venv`.
+- CI uses the Node 24 releases of its actions (checkout v7.0.1, setup-python v7.1.0, cache v6.1.0), so runs carry no
+  Node 20 deprecation warning.
 
 ### Security
 - CI pins GitHub Actions to commit SHAs and no longer leaves the job token in the checkout (`persist-credentials:
@@ -77,6 +95,7 @@ First deployed and verified release (commit `c4d33ce`, Runpod build `a0eeaea1-83
 - PRO 6000 Blackwell MIG 48 GB, CUDA, bf16, `runpod-cache`: 8 jobs; warm execution 17.6–17.9 s per 1024×1024
   image; reproducibility, validation recovery, four-image batch and WebP checks passed.
 
-[Unreleased]: https://github.com/seacloud9/runpod-flux-serverless/compare/v0.2.0...main
+[Unreleased]: https://github.com/seacloud9/runpod-flux-serverless/compare/v0.2.1...main
+[0.2.1]: https://github.com/seacloud9/runpod-flux-serverless/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/seacloud9/runpod-flux-serverless/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/seacloud9/runpod-flux-serverless/releases/tag/v0.1.0
