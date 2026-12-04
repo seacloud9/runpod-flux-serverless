@@ -68,3 +68,79 @@ def test_invalid_input_returns_error_and_worker_keeps_working():
     bad = handler.handler({"id": "bad", "input": {"width": 64}})
     assert set(bad) == {"error"} and "prompt is required" in bad["error"]
     assert "error" not in run(seed=3)
+
+
+def test_seeds_wrap_at_the_top_of_the_range():
+    from schema import MAX_SEED
+
+    out = run(seed=MAX_SEED, num_images=2)
+    assert [i["seed"] for i in out["images"]] == [MAX_SEED, 0]
+
+
+def test_pixel_budget_rejected_before_inference(monkeypatch):
+    monkeypatch.setattr(handler, "get_model", lambda: pytest.fail("model must not be touched"))
+    out = handler.handler({"id": "big", "input": {"prompt": "x", "width": 2048, "height": 2048, "num_images": 4}})
+    assert "width x height x num_images must be at most" in out["error"]
+
+
+class _Raising:
+    def __init__(self, exc):
+        self.exc = exc
+
+    def pipe(self, **kwargs):
+        raise self.exc
+
+
+def test_out_of_memory_fails_the_job_and_recycles_the_worker(monkeypatch):
+    import torch
+
+    monkeypatch.setattr(handler, "get_model", lambda: _Raising(torch.OutOfMemoryError("CUDA out of memory")))
+    out = run(seed=1)
+    assert out["refresh_worker"] is True and "Out of GPU memory" in out["error"]
+
+
+def test_unexpected_errors_propagate_to_the_sdk(monkeypatch):
+    monkeypatch.setattr(handler, "get_model", lambda: _Raising(RuntimeError("boom")))
+    with pytest.raises(RuntimeError, match="boom"):
+        run(seed=1)
+
+
+# --- The same cases through the Runpod SDK's own job runner -------------------
+# These pin down how the SDK turns our return values into a job result: the
+# "error" key marks the job FAILED, "refresh_worker" becomes stopPod, and an
+# exception becomes a FAILED job carrying the traceback.
+
+
+def sdk_result(job_input):
+    import asyncio
+
+    from runpod.serverless.modules.rp_job import run_job
+
+    return asyncio.run(run_job(handler.handler, {"id": "sdk", "input": job_input}))
+
+
+def test_sdk_success_returns_output_only():
+    result = sdk_result({**BASE, "seed": 5})
+    assert set(result) == {"output"} and result["output"]["images"][0]["seed"] == 5
+
+
+def test_sdk_marks_validation_errors_failed_without_output():
+    result = sdk_result({"width": 64})
+    assert set(result) == {"error"} and "prompt is required" in result["error"]
+
+
+def test_sdk_turns_refresh_worker_into_stop_pod(monkeypatch):
+    import torch
+
+    monkeypatch.setattr(handler, "get_model", lambda: _Raising(torch.OutOfMemoryError("oom")))
+    result = sdk_result({**BASE, "seed": 1})
+    assert result["stopPod"] is True and "Out of GPU memory" in result["error"]
+    assert "output" not in result  # refresh_worker is not leaked to the caller
+
+
+def test_sdk_reports_exceptions_with_type_and_message(monkeypatch):
+    import json
+
+    monkeypatch.setattr(handler, "get_model", lambda: _Raising(RuntimeError("boom")))
+    info = json.loads(sdk_result({**BASE, "seed": 1})["error"])
+    assert info["error_type"] == "<class 'RuntimeError'>" and info["error_message"] == "boom"
