@@ -67,7 +67,8 @@ def handler(job: dict[str, Any]) -> dict[str, Any]:
     import torch
 
     model = get_model()
-    base_seed = params.seed if params.seed is not None else random.randint(0, MAX_SEED)
+    # A seed only needs to vary, not be unpredictable.
+    base_seed = params.seed if params.seed is not None else random.randint(0, MAX_SEED)  # nosec B311
     seeds = [(base_seed + i) % (MAX_SEED + 1) for i in range(params.num_images)]
     # CPU generators give the same image for the same seed on any GPU type.
     generators = [torch.Generator("cpu").manual_seed(s) for s in seeds]
@@ -97,7 +98,7 @@ def handler(job: dict[str, Any]) -> dict[str, Any]:
 
     images = [
         {"image": encode_image(img, params.output_format, params.quality), "seed": seed}
-        for img, seed in zip(result.images, seeds)
+        for img, seed in zip(result.images, seeds, strict=True)
     ]
     log.info(
         "Generated %d image(s) %dx%d, %d steps in %.2fs",

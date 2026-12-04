@@ -86,7 +86,7 @@ def test_empty_model_path_is_treated_as_unset(tmp_path, monkeypatch):
 
 def test_bad_model_path_fails_loudly(tmp_path, monkeypatch):
     monkeypatch.setenv("MODEL_PATH", str(tmp_path))
-    with pytest.raises(RuntimeError, match="model_index.json"):
+    with pytest.raises(RuntimeError, match=r"model_index\.json"):
         resolve_model_source()
 
 
@@ -107,3 +107,50 @@ def test_cache_miss_diagnostics(tmp_path, monkeypatch, caplog, token):
     assert "models--not-a-directory" not in record.message
     assert f"HF_TOKEN={'set' if token else 'unset'}" in record.message
     assert "test-token-value-do-not-log" not in caplog.text
+
+
+def test_ref_pointing_at_missing_snapshot_is_a_miss(tmp_path):
+    make_snapshot(tmp_path, "abc123")
+    (tmp_path / "models--black-forest-labs--FLUX.1-dev" / "refs" / "main").write_text("gone999\n")
+    assert find_cached_snapshot(MODEL, "main", str(tmp_path)) is None
+
+
+def test_pinned_revision_ignores_other_snapshots(tmp_path, monkeypatch):
+    make_snapshot(tmp_path, "abc123")  # refs/main -> abc123
+    pinned = make_snapshot(tmp_path, "def456", ref=None)
+    monkeypatch.setenv("RUNPOD_HF_CACHE_ROOT", str(tmp_path))
+    monkeypatch.setenv("MODEL_REVISION", "def456")
+    assert resolve_model_source().location == str(pinned)
+
+
+def test_other_model_id_maps_to_its_own_folder(tmp_path, monkeypatch):
+    make_snapshot(tmp_path, "abc123")
+    monkeypatch.setenv("RUNPOD_HF_CACHE_ROOT", str(tmp_path))
+    monkeypatch.setenv("MODEL_ID", "black-forest-labs/FLUX.1-schnell")
+    assert resolve_model_source().kind == "hub"
+
+
+@pytest.mark.parametrize("value, expected", [
+    ("", True), ("1", True), ("true", True), ("YES", True), ("on", True),
+    ("0", False), ("false", False), ("no", False), ("off", False), ("  ", True),
+])
+def test_env_flag_parsing(monkeypatch, value, expected):
+    from model import _env_flag
+
+    monkeypatch.setenv("ALLOW_DOWNLOAD", value)
+    assert _env_flag("ALLOW_DOWNLOAD", default=True) is expected
+
+
+def test_dtype_defaults_and_validation(monkeypatch):
+    import torch
+
+    from model import pick_device_and_dtype
+
+    monkeypatch.setenv("DEVICE", "cpu")
+    monkeypatch.delenv("TORCH_DTYPE", raising=False)
+    assert pick_device_and_dtype() == ("cpu", torch.float32)
+    monkeypatch.setenv("TORCH_DTYPE", "bfloat16")
+    assert pick_device_and_dtype() == ("cpu", torch.bfloat16)
+    monkeypatch.setenv("TORCH_DTYPE", "float8")
+    with pytest.raises(RuntimeError, match=r"TORCH_DTYPE='float8' is not one of"):
+        pick_device_and_dtype()

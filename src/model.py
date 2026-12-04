@@ -16,14 +16,15 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass
-from pathlib import Path
 from itertools import islice
+from pathlib import Path
 from typing import Any
 
 log = logging.getLogger(__name__)
 
 DEFAULT_MODEL_ID = "black-forest-labs/FLUX.1-dev"
 DEFAULT_CACHE_ROOT = "/runpod-volume/huggingface-cache/hub"
+SUPPORTED_DTYPES = ("bfloat16", "float16", "float32")
 
 
 def _env(name: str, default: str = "") -> str:
@@ -118,6 +119,8 @@ def pick_device_and_dtype() -> tuple[str, Any]:
             device = "cpu"
 
     dtype_name = _env("TORCH_DTYPE", "float32" if device == "cpu" else "bfloat16")
+    if dtype_name not in SUPPORTED_DTYPES:
+        raise RuntimeError(f"TORCH_DTYPE={dtype_name!r} is not one of: {', '.join(SUPPORTED_DTYPES)}")
     return device, getattr(torch, dtype_name)
 
 
