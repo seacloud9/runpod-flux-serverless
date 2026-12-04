@@ -1,0 +1,27 @@
+# Lint config (`make lint`, also run in CI). Formatting is left as written.
+target-version = "py312"
+line-length = 120
+src = ["src", "scripts", "tests"]
+
+[lint]
+select = [
+  "E", "W",  # pycodestyle
+  "F",       # pyflakes: unused names, undefined names
+  "I",       # import order
+  "B",       # bugbear: likely bugs
+  "UP",      # pyupgrade for Python 3.12
+  "SIM",     # simplifications
+  "RUF",     # ruff-specific checks
+  "S",       # bandit security subset
+]
+ignore = [
+  "S101",    # assert is how pytest checks things
+  "S311",    # random.randint picks a seed, not a secret
+  "S310",    # urllib only opens the http(s) URLs this repo builds
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]  # fake tokens in tests
+
+[lint.isort]
+known-first-party = ["schema", "model", "handler", "client", "ui", "download_model", "conftest"]

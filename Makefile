@@ -16,7 +16,7 @@ LOCAL_ENV := MODEL_ID=hf-internal-testing/tiny-flux-pipe MIN_IMAGE_SIDE=32 DEVIC
 -include .env
 export RUNPOD_API_KEY
 
-.PHONY: help setup test run-once serve smoke ui ui-local invoke bench check clean
+.PHONY: help setup test lint run-once serve smoke ui ui-local invoke bench check clean
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -27,6 +27,9 @@ setup: ## Create .venv (Python 3.12) and install pinned dependencies
 
 test: ## Unit tests + handler tests against the tiny model
 	$(LOCAL_ENV) $(PY) -m pytest -q
+
+lint: ## Ruff lint (rules in ruff.toml; CI runs the same)
+	$(PY) -m ruff check .
 
 run-once: ## Run one job through the real SDK entrypoint and exit
 	$(LOCAL_ENV) $(PY) -u src/handler.py --test_input \
@@ -60,8 +63,9 @@ bench: ## Benchmark first/warm calls: make bench ENDPOINT_ID=... REPEAT=4
 DOCKER_CHECK := docker build --check --platform linux/amd64 \
                 --build-arg BUILDKIT_DOCKERFILE_CHECK=skip=InvalidBaseImagePlatform,InvalidDefaultArgInFrom
 
-check: ## Static checks: compile all Python, lint the Dockerfiles
+check: ## Static checks: compile all Python, ruff, lint the Dockerfiles
 	$(PY) -m py_compile src/*.py scripts/*.py tests/*.py
+	$(PY) -m ruff check .
 	$(DOCKER_CHECK) -f Dockerfile .
 	$(DOCKER_CHECK) -f Dockerfile.baked --build-arg WORKER_IMAGE=scratch .
 

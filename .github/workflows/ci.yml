@@ -27,6 +27,8 @@ jobs:
         run: python -m pytest -q
       - name: Compile Python
         run: python -m py_compile src/*.py scripts/*.py tests/*.py
+      - name: Lint (ruff)
+        run: python -m ruff check --output-format=github .
       - name: Check both Dockerfiles
         run: |
           docker build --check --platform linux/amd64 .
