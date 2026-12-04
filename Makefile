@@ -22,7 +22,7 @@ help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
 setup: ## Create .venv (Python 3.12) and install pinned dependencies
-	uv venv --python 3.12 .venv
+	uv venv --allow-existing --python 3.12 .venv
 	uv pip install --python $(PY) -r requirements-dev.txt
 
 test: ## Unit tests + handler tests against the tiny model

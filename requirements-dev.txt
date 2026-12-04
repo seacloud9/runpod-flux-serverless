@@ -1,6 +1,7 @@
 # Local development (Apple Silicon / CPU). Same runtime pins as the image, plus
-# the torch version that matches the base image, plus test tools.
+# the torch and torchvision versions the base image ships, plus test tools.
 -r requirements.txt
 torch==2.9.1
+torchvision==0.24.1
 pytest==9.2.0
 ruff==0.17.6
