@@ -8,8 +8,15 @@ built by the Runpod endpoint and verified with a live job.
 
 Changes after v0.2.1 that don't touch the worker image.
 
+### Added
+- Findings report, `docs/findings-report.pdf`: a one-page synopsis followed by the details, built from the evidence
+  in `docs/results/`.
+- The local browser-UI recording, `docs/demo/ui-demo-local.mp4` (tiny test model, no GPU).
+
 ### Changed
 - CI sets git's default branch for `actions/checkout`, so its log carries no `git init` hint.
+- `docs/demo/flux-live-demo.mp4` is now the original 1440×960 recording instead of a compressed copy, so the
+  on-screen text is readable.
 
 ## [0.2.1] - 2026-12-03
 

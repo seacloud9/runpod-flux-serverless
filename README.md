@@ -25,7 +25,8 @@ client ◀─GET /status── {"images":[{"image":"<base64 PNG>","seed":42}], .
 | `handler.py` serving the model | [src/handler.py](src/handler.py): validation in [src/schema.py](src/schema.py), weight lookup and loading in [src/model.py](src/model.py) |
 | Docker image | [Dockerfile](Dockerfile) (slim; weights from Runpod's model cache) and [Dockerfile.baked](Dockerfile.baked) (weights inside) |
 | Deployed endpoint, text in → image out | [Results](#results): GPU, timings, cost, job IDs in [docs/results/](docs/results/) |
-| Demonstration | 2-minute recording of the live endpoint, covering edge cases: [docs/demo/flux-live-demo.mp4](docs/demo/flux-live-demo.mp4); written up in [Live UI demo](#live-ui-demo-edge-cases-2026-12-03) |
+| Findings report (PDF) | [docs/findings-report.pdf](docs/findings-report.pdf): a one-page synopsis, then the details: architecture, deployment timeline, live results, edge cases, releases, tests, security, platform observations, cost, and an index of every live job |
+| Demonstration | Two screen recordings. [docs/demo/flux-live-demo.mp4](docs/demo/flux-live-demo.mp4) (2:08): the live endpoint through the browser UI, covering edge cases; written up in [Live UI demo](#live-ui-demo-edge-cases-2026-12-03). [docs/demo/ui-demo-local.mp4](docs/demo/ui-demo-local.mp4) (0:50): the same UI against the local server and tiny test model, no GPU needed |
 | Code and configuration used | [Deploy on Runpod](#deploy-on-runpod) (endpoint settings), [Configuration](#configuration) (environment variables) |
 | Design choices and trade-offs | [Design notes](#design-notes), [Troubleshooting](#troubleshooting), [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md) |
 
@@ -376,7 +377,8 @@ scripts/ui.py, ui.html   browser UI: local proxy that keeps the API key server-s
 scripts/download_model.py  used by Dockerfile.baked
 tests/                   schema, weight lookup, tiny-model handler, SDK contract, client and UI tests
 ruff.toml                lint rules (make lint / make check / CI)
-docs/results/             live job evidence (job IDs, timings, hashes); docs/demo/ the recorded demo
+docs/findings-report.pdf  findings report: synopsis first, then the details
+docs/results/             live job evidence (job IDs, timings, hashes); docs/demo/ the two screen recordings
 CHANGELOG.md, SECURITY.md  changes by version; secrets handling and the pre-share security scan
 .env.example             RUNPOD_API_KEY and ENDPOINT_ID for the make targets (copy to .env, gitignored)
 Dockerfile               slim worker image (default)
